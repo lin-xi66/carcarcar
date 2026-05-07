@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>尊享租车 - 身份选择</title>
+    <style>
+        /* =========================== 1. 核心变量 =========================== */
+        :root {
+            --primary-blue: #003366;
+            --accent-gold: #D4AF37;
+            --text-dark: #1C1C1E;
+            --text-gray: #666666;
+            --white: #FFFFFF;
+            --card-shadow: 0 20px 40px rgba(0, 51, 102, 0.12);
+        }
+        
+        /* =========================== 2. 全局重置 =========================== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: "PingFang SC", "Microsoft YaHei", sans-serif; 
+            height: 100vh; 
+            overflow: hidden; 
+            display: flex; 
+            background: #f0f2f5; 
+        }
+        
+        /* =========================== 3. 布局容器 =========================== */
+        .login-wrapper { display: flex; width: 100%; height: 100%; background: var(--white); }
+        
+        /* =========================== 4. 左侧：卡通视觉区 =========================== */
+        .login-visual { 
+            flex: 1.1; 
+            background: url('car.png') no-repeat center center; 
+            background-size: cover; 
+            position: relative; 
+            display: flex; 
+            align-items: center; 
+            padding: 60px; 
+        }
+        .visual-overlay { 
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
+            background: linear-gradient(135deg, rgba(0, 51, 102, 0.95) 0%, rgba(0, 51, 102, 0.7) 100%); 
+            z-index: 1; 
+        }
+        .visual-content { 
+            position: relative; z-index: 10; color: var(--white); max-width: 500px; 
+        }
+        .brand-title { 
+            font-size: 48px; font-weight: 800; margin-bottom: 20px; line-height: 1.2; letter-spacing: -1px; 
+        }
+        .brand-title span { color: var(--accent-gold); }
+        .brand-desc { 
+            font-size: 18px; opacity: 0.9; line-height: 1.8; font-weight: 400; 
+        }
+        
+        /* =========================== 5. 右侧：选择区 =========================== */
+        .login-form { 
+            flex: 1; padding: 80px 60px; display: flex; flex-direction: column; justify-content: center; 
+            background-image: radial-gradient(#e0e0e0 1px, transparent 1px); background-size: 20px 20px; 
+        }
+        .welcome-header { margin-bottom: 60px; }
+        .welcome-header h2 { font-size: 36px; color: var(--text-dark); font-weight: 700; margin-bottom: 10px; }
+        .welcome-header p { font-size: 18px; color: var(--text-gray); }
+        
+        /* 按钮组 */
+        .role-selection { display: flex; flex-direction: column; gap: 30px; }
+        .role-card { 
+            display: flex; align-items: center; padding: 30px 35px; background: var(--white); 
+            border: 2px solid transparent; border-radius: 20px; cursor: pointer; transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94); 
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03); position: relative; overflow: hidden; 
+        }
+        .role-card:hover { transform: translateY(-8px); box-shadow: var(--card-shadow); border-color: var(--primary-blue); }
+        
+        /* 图标样式 */
+        .role-icon { 
+            width: 70px; height: 70px; border-radius: 18px; display: flex; align-items: center; justify-content: center; 
+            font-size: 32px; margin-right: 30px; flex-shrink: 0; transition: 0.3s; 
+        }
+        .role-admin .role-icon { background: rgba(0, 51, 102, 0.08); color: var(--primary-blue); }
+        .role-admin:hover .role-icon { background: var(--primary-blue); color: var(--white); }
+        .role-staff .role-icon { background: rgba(212, 175, 55, 0.15); color: #B8962E; }
+        .role-staff:hover .role-icon { background: var(--accent-gold); color: var(--primary-blue); }
+        
+        /* 文字信息 */
+        .role-info h3 { font-size: 24px; color: var(--text-dark); margin-bottom: 8px; font-weight: 700; }
+        .role-info p { font-size: 15px; color: var(--text-gray); }
+        .role-arrow { margin-left: auto; color: #ddd; font-size: 28px; transition: 0.3s; }
+        .role-card:hover .role-arrow { color: var(--primary-blue); transform: translateX(8px); }
+        
+        /* 响应式 */
+        @media (max-width: 900px) {
+            .login-wrapper { flex-direction: column; overflow-y: auto; }
+            .login-visual { min-height: 300px; padding: 40px; }
+            .brand-title { font-size: 36px; }
+            .login-form { padding: 40px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-wrapper">
+        <!-- 左侧：卡通背景图 + 遮罩 -->
+        <div class="login-visual">
+            <div class="visual-overlay"></div>
+            <div class="visual-content">
+                <h1 class="brand-title">CAR RENTAL<br><span>管理系统</span></h1>
+                <p class="brand-desc">连接每一段旅程，管理每一次服务。<br>请选择您的身份进入工作台。</p>
+            </div>
+        </div>
+        
+        <!-- 右侧：选择卡片 -->
+        <div class="login-form">
+            <div class="welcome-header">
+                <h2>身份验证</h2>
+                <p>请确认您的角色权限</p>
+            </div>
+            <div class="role-selection">
+                <!-- 管理员卡片：点击跳转到 manager-login.html -->
+                <div class="role-card role-admin" onclick="window.location.href='manager-login.html'">
+                    <div class="role-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                            <path d="M9 12l2 2 4-4"/>
+                        </svg>
+                    </div>
+                    <div class="role-info">
+                        <h3>管理员入口</h3>
+                        <p>拥有系统最高权限，管理财务与人员</p>
+                    </div>
+                    <div class="role-arrow">→</div>
+                </div>
+
+                <!-- 员工卡片：点击跳转到 employee-login.html -->
+                <div class="role-card role-staff" onclick="window.location.href='employee-login.html'">
+                    <div class="role-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                            <circle cx="12" cy="7" r="4"/>
+                        </svg>
+                    </div>
+                    <div class="role-info">
+                        <h3>员工工作台</h3>
+                        <p>处理车辆预订、调度与客户服务</p>
+                    </div>
+                    <div class="role-arrow">→</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

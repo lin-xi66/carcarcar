@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>尊享租车 - 商务用车服务平台</title>
+    <style>
+        /* ===========================
+           1. 核心变量 & 全局重置
+           =========================== */
+        :root {
+            --primary-blue: #003366;      /* 藏蓝主色 */
+            --accent-gold: #D4AF37;       /* 商务金 */
+            --bg-light: #F5F7FA;          /* 浅灰背景 */
+            --text-dark: #1C1C1E;
+            --text-gray: #666666;
+            --white: #FFFFFF;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--bg-light); color: var(--text-dark); line-height: 1.6; }
+        a { text-decoration: none; color: inherit; }
+        ul { list-style: none; }
+
+        /* ===========================
+           2. 导航栏
+           =========================== */
+           /* 登录链接样式 */
+.user-actions-link {
+    font-size: 14px;
+    color: var(--white);
+    padding: 10px 20px;
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 4px;
+    transition: 0.3s;
+}
+
+.user-actions-link:hover {
+    background: rgba(255,255,255,0.1);
+    color: var(--accent-gold);
+    text-decoration: none;
+}
+        .navbar {
+            background: var(--primary-blue);
+            color: var(--white);
+            padding: 0 5%;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .logo { font-size: 24px; font-weight: bold; letter-spacing: 2px; display: flex; align-items: center; }
+        .logo span { color: var(--accent-gold); margin-left: 5px; }
+        .nav-links { display: flex; gap: 30px; font-size: 14px; }
+        .nav-links a:hover { color: var(--accent-gold); }
+        .user-actions { font-size: 14px; }
+
+        /* ===========================
+           3. Hero 区域 (参考图顶部)
+           =========================== */
+        .hero {
+            margin-top: 60px;
+            height: 500px;
+            background: linear-gradient(135deg, #003366 0%, #0055a5 100%);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        /* 模拟背景装饰 */
+        .hero::after {
+            content: '';
+            position: absolute;
+            right: -100px;
+            top: 50px;
+            width: 600px;
+            height: 600px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 50%;
+        }
+
+        .search-card {
+            background: var(--white);
+            padding: 30px;
+            border-radius: 8px;
+            width: 800px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            position: relative;
+            z-index: 10;
+            display: flex;
+            gap: 15px;
+            align-items: flex-end;
+        }
+        .input-group { flex: 1; }
+        .input-group label { display: block; font-size: 12px; color: var(--text-gray); margin-bottom: 5px; font-weight: 600; }
+        .input-group input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; outline: none; font-size: 14px; }
+        .input-group input:focus { border-color: var(--primary-blue); }
+
+        .btn-search {
+            background: var(--primary-blue);
+            color: var(--white);
+            padding: 12px 40px;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+
+            display: flex;       /* 让内容居中 */
+    align-items: center; /* 垂直居中 */
+    justify-content: center; /* 水平居中 */
+    text-decoration: none; /* 去掉链接的下划线 */
+    height: 46px;        /* 强制高度，与输入框对齐 */
+        }
+        .btn-search:hover { background: var(--accent-gold); /* 鼠标悬停变色 */
+    color: var(--primary-blue); }
+
+        /* ===========================
+           4. 热门车型推荐 (参考图中间)
+           =========================== */
+        .section { padding: 60px 10%; text-align: center; }
+        .section-title { font-size: 28px; color: var(--text-dark); margin-bottom: 10px; font-weight: 600; }
+        .section-subtitle { font-size: 14px; color: var(--text-gray); margin-bottom: 40px; }
+
+        .car-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+        }
+        .car-card {
+            background: var(--white);
+            border-radius: 12px;
+            overflow: hidden;
+            text-align: left;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            transition: transform 0.3s;
+            position: relative;
+        }
+        .car-card:hover { transform: translateY(-5px); box-shadow: 0 15px 30px rgba(0,0,0,0.1); }
+
+        .car-tag {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: rgba(0,0,0,0.6);
+            color: var(--white);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .car-tag i { color: var(--accent-gold); }
+
+        .car-img-box {
+            height: 180px;
+            background: #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .car-img-box img { width: 100%; height: 100%; object-fit: cover; transition: 0.5s; }
+        .car-card:hover .car-img-box img { transform: scale(1.1); }
+
+        .car-info { padding: 20px; }
+        .car-name { font-size: 18px; font-weight: bold; margin-bottom: 5px; display: flex; justify-content: space-between; }
+        .car-spec { font-size: 12px; color: var(--text-gray); margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+       .car-price { 
+    color: #FF8500; /* 修改这里：强制改为橙色，不再使用变量 */
+    font-size: 20px; 
+    font-weight: bold; 
+}
+        .car-price span { font-size: 12px; color: var(--text-gray); font-weight: normal; }
+        .btn-rent { display: block; width: 100%; padding: 8px; text-align: center; background: var(--bg-light); color: var(--text-dark); border-radius: 4px; font-size: 14px; margin-top: 15px; transition: 0.3s; }
+        .btn-rent:hover { background: var(--primary-blue); color: var(--white); }
+
+        /* ===========================
+           5. 四大优势 (参考图彩色条)
+           =========================== */
+        .features {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            background: var(--white);
+            padding: 50px 10%;
+            gap: 20px;
+            text-align: left;
+        }
+        .feature-item { padding: 20px; border-right: 1px solid #eee; display: flex; gap: 15px; align-items: flex-start; }
+        .feature-item:last-child { border-right: none; }
+        .f-icon { font-size: 32px; }
+        .f-content h4 { font-size: 16px; margin-bottom: 5px; color: var(--text-dark); }
+        .f-content p { font-size: 12px; color: var(--text-gray); line-height: 1.4; }
+
+        /* ===========================
+           6. 网点地图 (参考图下半部分)
+           =========================== */
+        .map-section { background: var(--white); padding: 60px 0; text-align: center; }
+        .map-container {
+            width: 80%;
+            height: 400px;
+            margin: 30px auto 0;
+            background: #e9ecef;
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.05);
+        }
+        /* 模拟地图点 */
+        .map-dot {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: var(--primary-blue);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--primary-blue);
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse { 0% { opacity: 0.6; transform: scale(0.9); } 50% { opacity: 1; transform: scale(1.2); } 100% { opacity: 0.6; transform: scale(0.9); } }
+
+        /* ===========================
+           7. 底部 Q&A
+           =========================== */
+        .footer-qa { padding: 60px 10%; background: var(--bg-light); }
+        .qa-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; text-align: left; }
+        .qa-col h4 { color: var(--primary-blue); margin-bottom: 20px; font-size: 18px; border-left: 4px solid var(--accent-gold); padding-left: 10px; }
+        .qa-item { margin-bottom: 15px; }
+        .qa-item h5 { font-size: 14px; font-weight: 600; margin-bottom: 5px; color: var(--text-dark); }
+        .qa-item p { font-size: 12px; color: var(--text-gray); line-height: 1.5; }
+
+        footer { background: #111; color: #666; padding: 40px 10%; text-align: center; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <div class="logo">CRE<span>RENTAL</span></div>
+        <div class="nav-links">
+          <a href="index.html" class="active">首页</a>
+            <a href="list.html">全部车辆</a>
+            <a href="#">企业服务</a>
+            <a href="#">长租优惠</a>
+            <a href="map.html">网点查询</a>
+	     <a href="profile.html">个人中心</a>
+        </div>
+      
+<a href="login.html" class="user-actions-link">登录 / 注册</a>
+    </nav>
+
+    <!-- Hero 区域：搜索框 -->
+    <header class="hero">
+        <div class="search-card">
+            <div class="input-group">
+                <label>取车城市</label>
+                <input type="text" value="武汉市" readonly>
+            </div>
+            <div class="input-group">
+                <label>取车时间</label>
+                <input type="text" value="04月09日 17:00">
+            </div>
+            <div class="input-group">
+                <label>还车时间</label>
+                <input type="text" value="04月12日 17:00">
+            </div>
+<a href="search-result.html" class="btn-search">立即查询</a>
+        </div>
+    </header>
+
+    <!-- 热门车型推荐 -->
+    <section class="section">
+        <h2 class="section-title">热门车型推荐</h2>
+        <p class="section-subtitle">精选高分好评车型，满足您的商务与出行需求</p>
+
+        <div class="car-grid">
+            <!-- 车辆 1 -->
+            <div class="car-card">
+                <div class="car-tag"><i>★</i> 商务首选</div>
+                <div class="car-img-box">
+                    <!-- 占位图，实际使用请替换为真实车辆图 -->
+                    <img src="https://images.unsplash.com/photo-1550355291-bbee04a92027?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80" alt="Audi A6">
+                </div>
+                <div class="car-info">
+                    <div class="car-name">奥迪 A6L <span style="font-size:12px; color:#999; font-weight:normal;">或同组车型</span></div>
+                    <div class="car-spec">2.0T 自动挡 | 5座 | 黑色</div>
+                    <div class="car-price">¥450 <span>/天</span></div>
+                    <a href="detail.html" class="btn-rent">立即预订</a>
+                </div>
+            </div>
+
+            <!-- 车辆 2 -->
+            <div class="car-card">
+                <div class="car-tag" style="background:var(--primary-blue)"><i>★</i> 舒适家用</div>
+                <div class="car-img-box">
+                    <img src="https://images.unsplash.com/photo-1549399542-799570f69651?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80" alt="BMW 5系">
+                </div>
+                <div class="car-info">
+                    <div class="car-name">宝马 5系 <span style="font-size:12px; color:#999; font-weight:normal;">或同组车型</span></div>
+                    <div class="car-spec">2.0T 自动挡 | 5座 | 白色</div>
+                    <div class="car-price">¥520 <span>/天</span></div>
+                    <a href="detial.html" class="btn-rent">立即预订</a>
+                </div>
+            </div>
+
+            <!-- 车辆 3 -->
+            <div class="car-card">
+                <div class="car-tag" style="background:#555"><i>★</i> 多人出行</div>
+                <div class="car-img-box">
+                    <img src="https://images.unsplash.com/photo-1609521265029-d4096e167271?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80" alt="别克GL8">
+                </div>
+                <div class="car-info">
+                    <div class="car-name">别克 GL8 <span style="font-size:12px; color:#999; font-weight:normal;">或同组车型</span></div>
+                    <div class="car-spec">2.0T 自动挡 | 7座 | 灰色</div>
+                    <div class="car-price">¥580 <span>/天</span></div>
+                    <a href="detial.html" class="btn-rent">立即预订</a>
+                </div>
+            </div>
+
+            <!-- 车辆 4 -->
+            <div class="car-card">
+                <div class="car-tag" style="background:#28a745"><i>★</i> 经济实惠</div>
+                <div class="car-img-box">
+                    <img src="https://images.unsplash.com/photo-1552519507-da3b142c6e3d?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80" alt="大众帕萨特">
+                </div>
+                <div class="car-info">
+                    <div class="car-name">大众 帕萨特 <span style="font-size:12px; color:#999; font-weight:normal;">或同组车型</span></div>
+                    <div class="car-spec">1.8T 自动挡 | 5座 | 黑色</div>
+                    <div class="car-price">¥320 <span>/天</span></div>
+                    <a href="detial.html" class="btn-rent">立即预订</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 四大优势板块 (参考图中间彩色条) -->
+    <section class="features">
+        <div class="feature-item">
+            <div class="f-icon">📞</div>
+            <div class="f-content">
+                <h4>7*24小时客服</h4>
+                <p>全天候专业客服团队，随时响应您的用车咨询与紧急救援需求。</p>
+            </div>
+        </div>
+        <div class="feature-item">
+            <div class="f-icon">💳</div>
+            <div class="f-content">
+                <h4>信用免押租车</h4>
+                <p>芝麻信用分达标即可享受车辆押金与违章押金双免服务。</p>
+            </div>
+        </div>
+        <div class="feature-item">
+            <div class="f-icon">📍</div>
+            <div class="f-content">
+                <h4>支持自助取还</h4>
+                <p>覆盖机场、高铁站及核心商圈，支持24小时无人自助取还车。</p>
+            </div>
+        </div>
+        <div class="feature-item">
+            <div class="f-icon">🛡️</div>
+            <div class="f-content">
+                <h4>全程安全保障</h4>
+                <p>车辆定期深度维保，赠送高额驾乘意外险，出行无忧。</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 网点地图 -->
+    <!--<section class="map-section">
+        <h2 class="section-title">营业网点</h2>
+        <p class="section-subtitle">全国500+服务网点，为您提供便捷服务</p>
+        <div class="map-container">
+            
+            <div class="map-dot" style="top: 30%; left: 40%;"></div>
+            <div class="map-dot" style="top: 50%; left: 60%;"></div>
+            <div class="map-dot" style="top: 70%; left: 30%;"></div>
+            <div class="map-dot" style="top: 20%; left: 70%;"></div>
+            <div class="map-dot" style="top: 60%; left: 50%;"></div>
+            <p style="margin-top: 180px; color: #888; font-size: 14px;">(地图交互区域 - 模拟展示)</p>
+        </div>
+    </section>-->
+    <!-- 网点地图 (真实地图版本) -->
+<section class="map-section">
+    <h2 class="section-title">营业网点</h2>
+    <p class="section-subtitle">全国500+服务网点，为您提供便捷服务</p>
+    <!-- 修改：将原本的 div.map-container 替换为真实的地图容器 -->
+    <div id="index-map-container" style="width: 80%; height: 400px; margin: 30px auto 0; background: #e9ecef; border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 20px rgba(0,0,0,0.05);">
+        <!-- 地图将在这里加载 -->
+    </div>
+</section>
+   
+
+    <!-- 底部 Q&A -->
+    <section class="footer-qa">
+        <h2 class="section-title" style="font-size: 24px; margin-bottom: 40px;">租车 Q&A</h2>
+        <div class="qa-grid">
+            <div class="qa-col">
+                <h4>租车手续</h4>
+                <div class="qa-item">
+                    <h5>租车需要什么证件？</h5>
+                    <p>您需要提供本人有效身份证、驾驶证（满1年）以及信用卡或足够的芝麻信用分。</p>
+                </div>
+                <div class="qa-item">
+                    <h5>可以异地还车吗？</h5>
+                    <p>支持全国大部分城市异地还车，具体费用请在下单时查看系统提示。</p>
+                </div>
+            </div>
+            <div class="qa-col">
+                <h4>费用与保险</h4>
+                <div class="qa-item">
+                    <h5>租金包含保险吗？</h5>
+                    <p>基础租金包含基本保险，建议购买不计免赔服务以获得更全面的保障。</p>
+                </div>
+            </div>
+            <div class="qa-col">
+                <h4>车辆使用</h4>
+                <div class="qa-item">
+                    <h5>车辆有里程限制吗？</h5>
+                    <p>大部分车型每日限制300公里，超出部分按2元/公里收费，长租套餐不限里程。</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <p>© 2026 汽车租赁服务平台 | 鄂ICP备12345678号 | 客服电话：400-123-4567</p>
+    </footer>
+<!-- 高德地图 JS API (放在 </body> 之前) -->
+<script src="https://webapi.amap.com/maps?v=2.0&key=651accbbcfe5cfbf2fc4a7059baa8781"></script>
+<script>
+    // 页面加载完成后初始化地图
+    window.onload = function() {
+        // 1. 初始化地图 (以武汉为中心)
+        var map = new AMap.Map('index-map-container', {
+            zoom: 12, // 缩放级别
+            center: [114.305, 30.593], // 武汉市中心坐标
+            viewMode: '2D',
+            mapStyle: "amap://styles/normal" // 地图样式
+        });
+
+        // 2. 模拟网点数据 (你可以把这些数据改成你真实的部分数据，或者保持模拟)
+        var mockStores = [
+            { name: "汉口火车站网点", lng: 114.255, lat: 30.617 },
+            { name: "武昌楚河汉街网点", lng: 114.340, lat: 30.556 },
+            { name: "光谷广场网点", lng: 114.404, lat: 30.508 },
+            { name: "江汉路步行街网点", lng: 114.288, lat: 30.583 }
+        ];
+
+        // 3. 循环添加标记点
+        mockStores.forEach(function(store) {
+            new AMap.Marker({
+                position: new AMap.LngLat(store.lng, store.lat),
+                map: map,
+                title: store.name,
+                // 这里可以加一个简单的点击事件，点击后弹出信息
+                offset: new AMap.Pixel(0, -30) // 标记图标向上偏移一点，让底部尖角对准地图坐标
+            });
+        });
+
+        // 4. (可选) 美化一下地图，去掉路网等干扰元素，让界面更清爽
+        // map.setFeatures(['bg', 'point']); // 只显示背景和标注点
+    };
+</script>
+</body>
+</html>
+</body>
+</html>

@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>全国服务网点查询</title>
+    <style>
+        /* =========================== 1. 核心变量 & 全局重置 (沿用List页面风格) =========================== */
+        :root {
+            --primary-blue: #003366; /* 藏蓝主色 (关键修改) */
+            --primary-light: #e6f2ff; /* 藏蓝浅色背景 */
+            --text-dark: #1C1C1E; /* 深灰文字 */
+            --text-gray: #8E8E93; /* 浅灰文字 */
+            --border-color: #D1D1D6; /* 边框颜色 */
+            --card-bg: #FFFFFF; /* 卡片背景 */
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.08); /* 卡片阴影 */
+            --radius-md: 12px; /* 统一圆角 (关键修改) */
+            --transition: all 0.3s ease;
+        }
+
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+            /* 统一字体 */
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; 
+        }
+        body { 
+            background-color: #f0f2f5; /* 保持原有浅灰背景 */
+            color: var(--text-dark); 
+            line-height: 1.6; 
+            height: 100vh; 
+            display: flex; 
+            flex-direction: column; 
+            overflow: hidden; 
+        }
+
+        /* =========================== 2. 顶部导航栏 (藏蓝色风格) =========================== */
+        .header {
+            background-color: var(--primary-blue); /* 藏蓝背景 */
+            color: #fff;
+            padding: 0 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            z-index: 20;
+        }
+
+        /* 顶部第一行：Logo/标题 + 当前城市选择器 */
+        .top-bar {
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .logo-area {
+            font-size: 20px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+        }
+
+        .logo-area span {
+            margin-left: 10px;
+            letter-spacing: 1px;
+        }
+
+        .city-selector {
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            padding: 5px 15px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+            transition: background 0.3s;
+        }
+
+        .city-selector:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .city-selector i {
+            margin-left: 5px;
+            font-size: 12px;
+        }
+
+        /* 顶部第二行：热门城市切换 */
+        .hot-cities {
+            height: 40px;
+            display: flex;
+            align-items: center;
+            font-size: 13px;
+        }
+
+        .hot-cities-label {
+            color: #8fa1b8;
+            margin-right: 15px;
+        }
+
+        .city-tag {
+            color: #fff;
+            margin-right: 20px;
+            cursor: pointer;
+            opacity: 0.8;
+            transition: opacity 0.2s;
+        }
+
+        .city-tag:hover {
+            opacity: 1;
+            text-decoration: underline;
+        }
+
+        .city-tag.active {
+            font-weight: bold;
+            opacity: 1;
+            border-bottom: 2px solid #40a9ff;
+            padding-bottom: 2px;
+        }
+
+        /* =========================== 3. 主体内容区域 =========================== */
+        .main-container {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* =========================== 4. 左侧列表栏 (卡片化风格) =========================== */
+        .sidebar {
+            width: 380px;
+            background: var(--card-bg);
+            display: flex;
+            flex-direction: column;
+            box-shadow: 2px 0 8px rgba(0,0,0,0.05);
+            z-index: 10;
+            margin: 20px; /* 与边缘留白 */
+        }
+
+        /* 左侧筛选标签 (区域) - 修改为圆角胶囊风格 */
+        .district-tabs {
+            display: flex;
+            padding: 15px 20px;
+            border-bottom: 1px solid #f0f0f0;
+            overflow-x: auto;
+            background: #fff;
+            gap: 10px; /* 使用gap替代margin */
+        }
+
+        .district-tab {
+            padding: 6px 16px;
+            /* background: #f5f5f5; */
+            border-radius: 20px; /* 胶囊圆角 */
+            font-size: 14px;
+            /* margin-right: 10px; */
+            cursor: pointer;
+            color: var(--text-dark);
+            white-space: nowrap;
+            transition: all 0.2s;
+            background: var(--primary-light); /* 浅蓝底色 */
+            border: 1px solid transparent;
+        }
+
+        .district-tab:hover {
+            background: #e6f7ff;
+            color: var(--primary-blue);
+        }
+
+        .district-tab.active {
+            background: var(--primary-blue); /* 藏蓝高亮 */
+            color: #fff;
+            box-shadow: 0 2px 4px rgba(0, 51, 102, 0.2);
+        }
+
+        /* 网点列表内容 */
+        .store-list-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0 20px 20px;
+        }
+
+        /* 统计信息 */
+        .stats {
+            font-size: 14px;
+            color: var(--text-gray);
+            margin: 15px 0 5px;
+        }
+
+        .stats span {
+            color: var(--primary-blue);
+            font-weight: bold;
+            font-size: 18px;
+            margin-right: 5px;
+        }
+
+        /* 分组标题 */
+        .group-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-dark);
+            margin: 20px 0 15px;
+            padding-left: 10px;
+            border-left: 4px solid var(--primary-blue);
+        }
+
+        /* 单个网点项 - 修改为卡片风格 */
+        .store-item {
+            display: flex;
+            padding: 15px;
+            /* border-bottom: 1px solid #f0f0f0; */
+            cursor: pointer;
+            transition: background 0.2s;
+            border-radius: var(--radius-md); /* 统一圆角 */
+            margin-bottom: 10px;
+            background: var(--card-bg);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid rgba(0,0,0,0.03);
+        }
+
+        .store-item:hover {
+            background: var(--primary-light);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 51, 102, 0.1);
+        }
+
+        .store-item.active {
+            background: #e6f7ff;
+            border: 1px solid #91d5ff;
+            border-color: var(--primary-blue);
+        }
+
+        .store-info {
+            flex: 1;
+        }
+
+        .store-name {
+            font-size: 16px;
+            font-weight: 500;
+            color: var(--text-dark);
+            margin-bottom: 5px;
+        }
+
+        .store-addr {
+            font-size: 13px;
+            color: var(--text-gray);
+            line-height: 1.5;
+        }
+
+        .store-tag {
+            font-size: 12px;
+            color: var(--primary-blue);
+            border: 1px solid var(--primary-blue);
+            padding: 1px 5px;
+            border-radius: 2px;
+            margin-top: 5px;
+            display: inline-block;
+        }
+
+        /* =========================== 5. 右侧地图 =========================== */
+        #map-container {
+            flex: 1;
+            background: #eef1f6;
+            border-radius: var(--radius-md); /* 地图也加上圆角 */
+            overflow: hidden;
+            margin: 20px 20px 20px 0; /* 与左侧对齐 */
+        }
+
+        /* =========================== 6. 滚动条样式 (可选，保持原样) =========================== */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.2); border-radius: 3px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+    </style>
+    <script src="https://webapi.amap.com/maps?v=2.0&key=651accbbcfe5cfbf2fc4a7059baa8781"></script>
+</head>
+<body>
+    <!-- 1. 藏蓝色抬头 -->
+    <header class="header">
+        <!-- 第一行：标题与当前城市 -->
+        <div class="top-bar">
+            <div class="logo-area">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C8.13 2 5 5.13 5 9C5 14.25 12 22 12 22C12 22 19 14.25 19 9C19 5.13 15.87 2 12 2ZM12 11.5C10.62 11.5 9.5 10.38 9.5 9C9.5 7.62 10.62 6.5 12 6.5C13.38 6.5 14.5 7.62 14.5 9C14.5 10.38 13.38 11.5 12 11.5Z" fill="white"/></svg>
+                <span>全国服务网点查询</span>
+            </div>
+            <div class="city-selector" onclick="alert('点击弹出城市选择弹窗（需后端配合）')">
+                <span id="current-city-display">武汉市</span>
+                <i>▼</i>
+            </div>
+        </div>
+        <!-- 第二行：热门城市快速切换 -->
+        <div class="hot-cities">
+            <span class="hot-cities-label">热门城市：</span>
+            <span class="city-tag active" onclick="switchCity('武汉市', this)">武汉市</span>
+            <span class="city-tag" onclick="switchCity('北京市', this)">北京市</span>
+            <span class="city-tag" onclick="switchCity('上海市', this)">上海市</span>
+            <span class="city-tag" onclick="switchCity('广州市', this)">广州市</span>
+            <span class="city-tag" onclick="switchCity('深圳市', this)">深圳市</span>
+            <span class="city-tag" onclick="switchCity('杭州市', this)">杭州市</span>
+            <span class="city-tag" onclick="switchCity('成都市', this)">成都市</span>
+            <span class="city-tag" onclick="switchCity('南京市', this)">南京市</span>
+        </div>
+    </header>
+
+    <!-- 2. 主体内容 -->
+    <div class="main-container">
+        <!-- 左侧列表 -->
+        <aside class="sidebar">
+            <!-- 区域筛选 -->
+            <div class="district-tabs" id="districtTabs">
+                <div class="district-tab active" onclick="filterDistrict('all', this)">全部区域</div>
+                <div class="district-tab" onclick="filterDistrict('江汉区', this)">江汉区</div>
+                <div class="district-tab" onclick="filterDistrict('武昌区', this)">武昌区</div>
+                <div class="district-tab" onclick="filterDistrict('洪山区', this)">洪山区</div>
+                <div class="district-tab" onclick="filterDistrict('江岸区', this)">江岸区</div>
+                <div class="district-tab" onclick="filterDistrict('汉阳区', this)">汉阳区</div>
+            </div>
+            <!-- 列表内容 -->
+            <div class="store-list-container" id="storeList">
+                <!-- JS 动态渲染内容 -->
+            </div>
+        </aside>
+        <!-- 右侧地图 -->
+        <div id="map-container"></div>
+    </div>
+
+    <script>
+        // --- 模拟数据 ---
+        const storesData = [
+            { id: 1, name: "武汉汉口火车站服务点", district: "江汉区", address: "发展大道金家墩特1号", tags: ["24小时", "自助服务"], lat: 30.617, lng: 114.255 },
+            { id: 2, name: "花园道高端自助点", district: "江汉区", address: "青年路308号花园道艺术街区", tags: ["VIP室"], lat: 30.595, lng: 114.265 },
+            { id: 3, name: "武汉楚河汉街旗舰店", district: "武昌区", address: "武昌区中北路汉街总部国际", tags: ["旗舰店", "人工服务"], lat: 30.556, lng: 114.340 },
+            { id: 4, name: "武汉大学校园服务点", district: "武昌区", address: "武昌区八一路299号武汉大学校内", tags: ["校园专享"], lat: 30.543, lng: 114.363 },
+            { id: 5, name: "光谷广场服务点", district: "洪山区", address: "洪山区珞喻路766号光谷广场", tags: ["繁忙点"], lat: 30.508, lng: 114.404 },
+            { id: 6, name: "江汉路步行街点", district: "江岸区", address: "江岸区江汉路123号", tags: ["市中心"], lat: 30.583, lng: 114.288 },
+        ];
+        let map;
+        let markers = [];
+
+        // --- 初始化地图 ---
+        function initMap() {
+            map = new AMap.Map("map-container", {
+                zoom: 11,
+                center: [114.305, 30.593],
+                viewMode: '2D',
+                mapStyle: "amap://styles/normal"
+            });
+            renderList(storesData);
+            addMarkers(storesData);
+        }
+
+        // --- 渲染左侧列表 ---
+        function renderList(data) {
+            const container = document.getElementById('storeList');
+            container.innerHTML = "";
+            const groups = {};
+            data.forEach(item => {
+                if (!groups[item.district]) groups[item.district] = [];
+                groups[item.district].push(item);
+            });
+            const total = data.length;
+            container.innerHTML = `<div class="stats">为您找到 <span>${total}</span> 家网点</div>`;
+            for (const [district, items] of Object.entries(groups)) {
+                const title = document.createElement('div');
+                title.className = "group-title";
+                title.innerText = district;
+                container.appendChild(title);
+                items.forEach(store => {
+                    const item = document.createElement('div');
+                    item.className = "store-item";
+                    item.innerHTML = `
+                        <div class="store-info">
+                            <div class="store-name">${store.name}</div>
+                            <div class="store-addr">${store.address}</div>
+                            ${store.tags.map(tag => `<span class="store-tag">${tag}</span>`).join('')}
+                        </div>
+                    `;
+                    item.onclick = () => flyToStore(store);
+                    container.appendChild(item);
+                });
+            }
+        }
+
+        // --- 添加地图 Marker ---
+        function addMarkers(data) {
+            if(markers.length > 0) { map.remove(markers); markers = []; }
+            data.forEach(store => {
+                const marker = new AMap.Marker({
+                    position: new AMap.LngLat(store.lng, store.lat),
+                    map: map,
+                    title: store.name
+                });
+                marker.on('click', () => flyToStore(store));
+                markers.push(marker);
+            });
+        }
+
+        // --- 飞入到指定网点 ---
+        function flyToStore(store) {
+            map.setZoom(15);
+            map.setCenter([store.lng, store.lat]);
+            const infoWindow = new AMap.InfoWindow({
+                content: `<div style="padding:10px;"><strong>${store.name}</strong><br>${store.address}</div>`,
+                offset: new AMap.Pixel(0, -30)
+            });
+            infoWindow.open(map, [store.lng, store.lat]);
+        }
+
+        // --- 筛选区域 ---
+        function filterDistrict(district, el) {
+            document.querySelectorAll('.district-tab').forEach(tab => tab.classList.remove('active'));
+            el.classList.add('active');
+            if (district === 'all') {
+                renderList(storesData);
+                addMarkers(storesData);
+            } else {
+                const filtered = storesData.filter(s => s.district === district);
+                renderList(filtered);
+                addMarkers(filtered);
+            }
+        }
+
+        // --- 切换城市 (模拟) ---
+        function switchCity(cityName, el) {
+            document.querySelectorAll('.city-tag').forEach(tag => tag.classList.remove('active'));
+            el.classList.add('active');
+            document.getElementById('current-city-display').innerText = cityName;
+            if (cityName === '武汉市') {
+                filterDistrict('all', document.querySelector('.district-tab'));
+            } else {
+                document.getElementById('storeList').innerHTML = `<div style="padding:20px; text-align:center; color:#999;">正在加载 ${cityName} 的数据... (演示暂无数据)</div>`;
+                map.remove(markers);
+                markers = [];
+            }
+        }
+
+        window.onload = initMap;
+    </script>
+</body>
+</html>

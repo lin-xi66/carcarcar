@@ -1,0 +1,579 @@
+  <!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>车辆详情 - 奔驰 E300L | 尊享租车</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* ===========================
+           1. 核心变量 & 全局重置
+           =========================== */
+        :root {
+            --primary-blue: #003366; /* 藏蓝主色 */
+            --primary-hover: #00254d;
+            --accent-gold: #D4AF37; /* 商务金 */
+            --bg-page: #F2F2F7; /* iOS 系统灰背景 */
+            --card-bg: #FFFFFF;
+            --text-main: #1C1C1E;
+            --text-sub: #8E8E93;
+            --border-color: #E5E5EA;
+            --radius-lg: 16px;
+            --radius-sm: 8px;
+            --shadow-card: 0 4px 12px rgba(0, 0, 0, 0.05);
+            --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+        }
+        
+        body { 
+            font-family: var(--font-family); 
+            background-color: var(--bg-page); 
+            color: var(--text-main); 
+            line-height: 1.6; 
+        }
+        
+        a { 
+            text-decoration: none; 
+            color: inherit; 
+        }
+
+        /* ===========================
+           2. 顶部导航 (已调整为统一风格)
+           =========================== */
+        /* 修改点：将导航栏改为深蓝色背景，与个人中心一致 */
+        .navbar {
+            background-color: var(--primary-blue); /* 深蓝背景 */
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 40px;
+            /* 修改点：去掉了原来的阴影，改为更贴合的样式 */
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        /* 修改点：Logo文字改为白色 */
+        .logo { 
+            font-size: 24px; 
+            font-weight: 800; 
+            color: #fff; /* 白色文字 */
+            letter-spacing: -1px; 
+        }
+        /* 修改点：Logo中的span保持白色，或者可以高亮 */
+        .logo span { 
+            color: #fff; 
+            opacity: 0.9;
+        }
+        /* 修改点：导航链接文字改为浅色 */
+        .nav-links a { 
+            margin-left: 32px; 
+            color: rgba(255,255,255,0.7); /* 半透明白色 */
+            font-weight: 500; 
+            font-size: 15px; 
+            transition: color 0.2s; 
+        }
+        /* 修改点：悬停效果 */
+        .nav-links a:hover { 
+            color: #fff; /* 悬停变纯白 */
+        }
+
+        /* ===========================
+           3. 主容器 (保持原样)
+           =========================== */
+        .container { 
+            max-width: 1200px; 
+            margin: 32px auto; 
+            padding: 0 20px; 
+            display: grid; 
+            grid-template-columns: 1.5fr 1fr; 
+            gap: 32px; 
+        }
+
+        /* ===========================
+           4. 左侧内容区 (保持原样)
+           =========================== */
+        .left-section { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 24px; 
+        }
+
+        /* 图片区域 */
+        .image-gallery { 
+            background: var(--card-bg); 
+            border-radius: var(--radius-lg); 
+            overflow: hidden; 
+            box-shadow: var(--shadow-card); 
+            position: relative; 
+            height: 500px; 
+        }
+        .image-gallery img { 
+            width: 100%; 
+            height: 100%; 
+            object-fit: cover; 
+        }
+        .image-badge { 
+            position: absolute; 
+            top: 24px; 
+            left: 24px; 
+            background: rgba(0,0,0,0.6); 
+            color: #fff; 
+            padding: 6px 16px; 
+            border-radius: 20px; 
+            font-size: 14px; 
+            backdrop-filter: blur(4px); 
+        }
+
+        /* 车辆信息概览 */
+        .vehicle-info { 
+            background: var(--card-bg); 
+            padding: 32px; 
+            border-radius: var(--radius-lg); 
+            box-shadow: var(--shadow-card); 
+        }
+        .vehicle-header { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: flex-start; 
+            border-bottom: 1px solid var(--border-color); 
+            padding-bottom: 24px; 
+            margin-bottom: 24px; 
+        }
+        .vehicle-title h1 { 
+            font-size: 28px; 
+            color: var(--text-main); 
+            margin-bottom: 8px; 
+        }
+        .vehicle-title .subtitle { 
+            color: var(--text-sub); 
+            font-size: 15px; 
+        }
+        .vehicle-score { 
+            text-align: right; 
+        }
+        .score-num { 
+            font-size: 24px; 
+            font-weight: 800; 
+            color: #FFD700;
+        }
+        .score-text { 
+            font-size: 12px; 
+            color: var(--text-sub); 
+        }
+
+        /* 标签组 */
+        .tags { 
+            display: flex; 
+            gap: 12px; 
+            flex-wrap: wrap; 
+            margin-bottom: 24px; 
+        }
+        .tag { 
+            padding: 6px 16px; 
+            background: var(--bg-page); 
+            color: var(--text-main); 
+            border-radius: 8px; 
+            font-size: 13px; 
+            font-weight: 500; 
+            display: flex; 
+            align-items: center; 
+            gap: 6px; 
+        }
+        .tag i { 
+            color: var(--primary-blue); 
+        }
+
+        /* 参数表格 */
+        .specs-table { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 20px; 
+        }
+        .spec-item { 
+            display: flex; 
+            justify-content: space-between; 
+            padding: 12px 0; 
+            border-bottom: 1px dashed var(--border-color); 
+            font-size: 15px; 
+        }
+        .spec-label { 
+            color: var(--text-sub); 
+        }
+        .spec-value { 
+            font-weight: 600; 
+            color: var(--text-main); 
+        }
+
+        /* 详情描述 */
+        .description-box { 
+            background: var(--card-bg); 
+            padding: 32px; 
+            border-radius: var(--radius-lg); 
+            box-shadow: var(--shadow-card); 
+        }
+        .section-title { 
+            font-size: 20px; 
+            font-weight: 700; 
+            margin-bottom: 20px; 
+            display: flex; 
+            align-items: center; 
+            gap: 10px; 
+        }
+        .section-title::before { 
+            content: ''; 
+            width: 4px; 
+            height: 20px; 
+            background: var(--primary-blue); 
+            border-radius: 2px; 
+        }
+        .desc-content { 
+            color: var(--text-sub); 
+            font-size: 15px; 
+            line-height: 1.8; 
+            text-align: justify; 
+        }
+
+        /* ===========================
+           5. 右侧预订栏 (保持原样)
+           =========================== */
+        .right-section { 
+            position: sticky; 
+            top: 96px; 
+            height: fit-content; 
+        }
+        .booking-card { 
+            background: var(--card-bg); 
+            border-radius: var(--radius-lg); 
+            box-shadow: var(--shadow-card); 
+            padding: 32px; 
+            border: 1px solid var(--border-color); 
+        }
+        .price-section { 
+            display: flex; 
+            align-items: baseline; 
+            gap: 8px; 
+            margin-bottom: 8px; 
+        }
+        .currency { 
+            font-size: 18px; 
+            color: var(--text-sub); 
+            font-weight: 600; 
+        }
+        .amount { 
+            font-size: 42px; 
+            font-weight: 800; 
+            color: #FF8500;
+            letter-spacing: -2px; 
+        }
+        .period { 
+            font-size: 14px; 
+            color: var(--text-sub); 
+        }
+        .guarantee-text { 
+            font-size: 13px; 
+            color: var(--text-sub); 
+            margin-bottom: 24px; 
+            display: flex; 
+            align-items: center; 
+            gap: 6px; 
+        }
+        .guarantee-text i { 
+            color: var(--accent-gold); 
+        }
+
+        /* 自定义日期选择器样式 */
+        .date-group { 
+            margin-bottom: 24px; 
+        }
+        .date-label { 
+            display: block; 
+            font-size: 14px; 
+            font-weight: 600; 
+            margin-bottom: 12px; 
+            color: var(--text-main); 
+        }
+        .date-inputs { 
+            display: flex; 
+            gap: 12px; 
+        }
+        .date-input-wrapper { 
+            flex: 1; 
+            position: relative; 
+        }
+        .date-input-wrapper input[type="date"] { 
+            width: 100%; 
+            padding: 12px 16px; 
+            background: var(--bg-page); 
+            border: 1px solid var(--border-color); 
+            border-radius: var(--radius-sm); 
+            font-size: 14px; 
+            color: var(--text-main); 
+            font-family: inherit; 
+            appearance: none; 
+            cursor: pointer; 
+            transition: var(--transition); 
+        }
+        .date-input-wrapper input[type="date"]:focus { 
+            border-color: var(--primary-blue); 
+            background: #fff; 
+            outline: 2px solid var(--primary-light); 
+        }
+        .date-input-wrapper::after { 
+            content: '\f073'; 
+            font-family: "Font Awesome 6 Free"; 
+            font-weight: 900; 
+            position: absolute; 
+            right: 16px; 
+            top: 50%; 
+            transform: translateY(-50%); 
+            color: var(--text-sub); 
+            pointer-events: none; 
+        }
+        .btn-book { 
+            width: 100%; 
+            padding: 16px; 
+            background: var(--primary-blue); 
+            color: #fff; 
+            border: none; 
+            border-radius: var(--radius-sm); 
+            font-size: 16px; 
+            font-weight: 700; 
+            cursor: pointer; 
+            transition: var(--transition); 
+            text-transform: uppercase; 
+            letter-spacing: 1px; 
+            box-shadow: 0 4px 12px rgba(0, 51, 102, 0.3); 
+        }
+        .btn-book:hover { 
+            background: var(--primary-hover); 
+            transform: translateY(-2px); 
+            box-shadow: 0 6px 16px rgba(0, 51, 102, 0.4); 
+        }
+        .features-list { 
+            margin-top: 32px; 
+            padding-top: 24px; 
+            border-top: 1px solid var(--border-color); 
+        }
+        .feature-item { 
+            display: flex; 
+            align-items: center; 
+            gap: 12px; 
+            margin-bottom: 16px; 
+            font-size: 14px; 
+            color: var(--text-main); 
+        }
+        .feature-item i { 
+            color: var(--primary-blue); 
+            font-size: 18px; 
+        }
+
+        /* ===========================
+           6. 底部 (保持原样)
+           =========================== */
+        .footer { 
+            background: var(--primary-blue); 
+            color: #fff; 
+            padding: 64px 0; 
+            margin-top: 64px; 
+        }
+        .footer-content { 
+            max-width: 1200px; 
+            margin: 0 auto; 
+            padding: 0 20px; 
+            display: grid; 
+            grid-template-columns: 2fr 1fr 1fr 1fr; 
+            gap: 40px; 
+        }
+        .footer-brand h3 { 
+            font-size: 24px; 
+            margin-bottom: 16px; 
+        }
+        .footer-brand p { 
+            color: rgba(255,255,255,0.7); 
+            font-size: 14px; 
+            line-height: 1.6; 
+        }
+        .footer-col h4 { 
+            color: #fff; 
+            margin-bottom: 24px; 
+            font-size: 16px; 
+        }
+        .footer-col ul { 
+            list-style: none; 
+        }
+        .footer-col ul li { 
+            margin-bottom: 12px; 
+        }
+        .footer-col ul li a { 
+            color: rgba(255,255,255,0.7); 
+            font-size: 14px; 
+            transition: color 0.2s; 
+        }
+        .footer-col ul li a:hover { 
+            color: #fff; 
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 顶部导航 -->
+    <nav class="navbar">
+     <div class="logo">CAR RENTAL</div>
+        <div class="nav-links">
+             <a href="index.html" style="color: white; opacity: 0.8;">首页</a>
+            <a href="list.html" style="color: #FFFFFF; opacity: 1;">全部车辆</a>
+            <a href="#"style="color: white; opacity: 0.8;">企业服务</a>
+            <a href="#"style="color: white; opacity: 0.8;">长租优惠</a>
+            <a href="map.html"style="color: white; opacity: 0.8;">网点查询</a>
+	     <a href="profile.html"style="color: white; opacity: 0.8;">个人中心</a>
+
+        </div>
+        <div style="font-size: 14px; font-weight: 500; cursor: pointer;">
+            <i class="far fa-user-circle" style="margin-right: 8px; font-size: 18px;"></i> 登录 / 注册
+        </div>
+    </nav>
+
+    <!-- 主容器 -->
+    <div class="container">
+        <!-- 左侧：详情展示 -->
+        <div class="left-section">
+            <!-- 图片区 -->
+            <div class="image-gallery">
+                <span class="image-badge"><i class="fas fa-check-circle" style="color: #4cd964;"></i> 现车可租</span>
+                <img src="https://images.unsplash.com/photo-1618843479313-40f8afb868d7?q=80&w=2070&auto=format&fit=crop" alt="奔驰 E300L">
+            </div>
+
+            <!-- 车辆核心信息 -->
+            <div class="vehicle-info">
+                <div class="vehicle-header">
+                    <div class="vehicle-title">
+                        <h1>奔驰 E-Class E300L</h1>
+                        <div class="subtitle">豪华轿车 · 2023款 · 自动档</div>
+                    </div>
+                    <div class="vehicle-score">
+                        <div class="score-num">4.9</div>
+                        <div class="score-text">用户评分 (128单)</div>
+                    </div>
+                </div>
+                <div class="tags">
+                    <div class="tag"><i class="fas fa-tag"></i> 新车首发</div>
+                    <div class="tag"><i class="fas fa-shield-alt"></i> 全额保险</div>
+                    <div class="tag"><i class="fas fa-bolt"></i> 极速提车</div>
+                </div>
+                <div class="specs-table">
+                    <div class="spec-item">
+                        <span class="spec-label">车牌号码</span>
+                        <span class="spec-value" style="font-family: monospace; font-size: 18px; letter-spacing: 2px;">京A·88888</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">车身颜色</span>
+                        <span class="spec-value">曜岩黑</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">燃油类型</span>
+                        <span class="spec-value">2.0T 汽油</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">座位数</span>
+                        <span class="spec-value">5座</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">续航里程</span>
+                        <span class="spec-value">-- (燃油车)</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">车辆所在地</span>
+                        <span class="spec-value">朝阳区·三里屯店</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 车辆描述 -->
+            <div class="description-box">
+                <div class="section-title">车辆介绍</div>
+                <div class="desc-content">
+                    <p style="margin-bottom: 16px;">
+                        全新一代奔驰 E300L，作为行政级轿车的标杆，完美融合了豪华质感与前沿科技。
+                        无论是商务接待还是家庭出游，其宽敞的后排空间和极致的静谧性都能为您提供头等舱般的体验。
+                    </p>
+                    <p>
+                        该车配备了最新的 MBUX 智能人机交互系统，支持自然语音识别。搭载 2.0T 高功率发动机，
+                        动力输出平顺且强劲，配合 9 速自动变速箱，为您带来行云流水般的驾驶感受。
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧：预订栏 (保持原样) -->
+        <div class="right-section">
+            <div class="booking-card">
+                <div class="price-section">
+                    <span class="currency">¥</span>
+                    <span class="amount">850</span>
+                    <span class="period">/ 天</span>
+                </div>
+                <div class="guarantee-text">
+                    <i class="fas fa-award"></i> 芝麻信用免押金 · 含基础保险
+                </div>
+                <div class="date-group">
+                    <label class="date-label">选择租期</label>
+                    <div class="date-inputs">
+                        <div class="date-input-wrapper">
+                            <input type="date" id="startDate">
+                        </div>
+                        <div class="date-input-wrapper">
+                            <input type="date" id="endDate">
+                        </div>
+                    </div>
+                </div>
+               <!-- 指向确认订单页 -->
+<a href="confirm.html" class="btn-book">立即预订</a>
+                <div class="features-list">
+                    <div class="feature-item">
+                        <i class="fas fa-check-circle"></i>
+                        <span>24小时道路救援</span>
+                    </div>
+                    <div class="feature-item">
+                        <i class="fas fa-check-circle"></i>
+                        <span>车辆全面消毒</span>
+                    </div>
+                    <div class="feature-item">
+                        <i class="fas fa-check-circle"></i>
+                        <span>免费取消 (取车前24h)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部 -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="footer-brand">
+                <h3>CAR<span style="color: #fff;">RENTAL</span></h3>
+                <p>致力于为大众提供极致的出行体验。<br>专业、安全、尊贵。</p>
+            </div>
+            <div class="footer-col">
+                <h4>平台</h4>
+                <ul>
+                    <li><a href="#">关于我们</a></li>
+                    <li><a href="#">加入我们</a></li>
+                    <li><a href="#">新闻中心</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4>服务</h4>
+                <ul>
+                    <li><a href="#">长租服务</a></li>
+                    <li><a href="#">企业用车</a></li>
+                    <li><a href="#">接送机服务</a></li>
+                </ul>
+            </div>
+            <div class="footer-col

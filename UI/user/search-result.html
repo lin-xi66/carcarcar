@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>搜索结果 - 尊享租车</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        /* --- 核心变量 (修改了价格颜色为橙色) --- */
+        :root {
+            --primary-blue: #003366;
+            --accent-gold: #D4AF37;
+            --price-orange: #FF8C00; /* 新增橙色变量 */
+            --text-dark: #1C1C1E;
+            --text-gray: #8E8E93;
+            --bg-light: #F5F7FA;
+            --white: #FFFFFF;
+            --shadow-card: 0 10px 30px rgba(0, 51, 102, 0.1);
+        }
+
+        body {
+            font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+            background-color: var(--bg-light);
+            margin: 0;
+            padding: 0;
+        }
+
+        /* --- 1. 复刻 list.html 的头部样式 (非沉浸式，更紧凑) --- */
+        .page-header {
+            background: var(--white);
+            padding: 30px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .header-content {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        .header-content h1 {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 20px;
+        }
+
+        /* 复用 list 的胶囊搜索条样式 */
+       /* 复用 list 的胶囊搜索条样式 */
+.search-capsule {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    padding: 20px 40px;
+    border-radius: 50px;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    /* --- 修改点：调整阴影和边框颜色 --- */
+    box-shadow: 0 15px 40px rgba(0, 51, 102, 0.1); /* 阴影改为藏蓝色浅色 */
+    border: 1px solid var(--primary-blue); /* 边框改为藏蓝色变量 */
+}
+        .capsule-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+        .capsule-item:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            right: -20px;
+            top: 50%;
+            transform: translateY(-50%);
+            height: 30px;
+            width: 1px;
+            background: #ddd;
+        }
+        .capsule-label {
+            font-size: 12px;
+            color: var(--text-gray);
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .capsule-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--primary-blue);
+        }
+
+        /* --- 2. 主体内容 --- */
+        /* --- 导航栏整体容器 --- */
+.main-nav {
+    /* 1. 背景颜色：使用你定义的藏蓝色变量 */
+    background-color: var(--primary-blue);
+    
+    /* 2. 布局：使用 Flex 让左右两端对齐 */
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    
+    /* 3. 尺寸与间距 */
+    height: 60px;           /* 高度 */
+    padding: 0 40px;        /* 左右内边距，让内容不贴边 */
+    
+    /* 4. 阴影（可选）：增加一点立体感 */
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+/* --- 左侧 Logo 样式 --- */
+.nav-logo a {
+    color: #ffffff;         /* 文字白色 */
+    font-size: 20px;        /* 字号稍大 */
+    font-weight: 800;       /* 加粗 */
+    letter-spacing: 1px;    /* 字母间距 */
+    text-decoration: none;  /* 去除下划线 */
+    text-transform: uppercase; /* 强制大写 */
+}
+
+/* --- 右侧菜单列表 --- */
+.nav-menu {
+    display: flex;          /* 横向排列 */
+    list-style: none;       /* 去除列表圆点 */
+    margin: 0 auto;         /* 【关键代码】让菜单整体居中 */
+    padding: 0;
+    align-items: center;    /* 垂直居中 */
+    gap: 30px;              /* 菜单项之间的间距 */
+}
+
+/* --- 菜单项链接样式 --- */
+.nav-menu li a {
+    color: rgba(255, 255, 255, 0.85); /* 文字白色（稍微带点透明度更柔和） */
+    text-decoration: none;
+    font-size: 15px;
+    font-weight: 500;
+    transition: color 0.3s; /* 鼠标悬停变色动画 */
+}
+
+/* --- 鼠标悬停效果 --- */
+.nav-menu li a:hover {
+    color: #ffffff; /* 悬停时变为纯白 */
+}
+
+/* --- 登录按钮特殊处理 (可选) --- */
+/* 如果你想让“登录”看起来更像按钮，可以加个边框 */
+.login-link {
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    padding: 6px 16px;
+    border-radius: 20px;
+}
+.login-link:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: #fff;
+}
+        .results-container {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        /* 结果统计条 */
+        .result-stats {
+            background: var(--white);
+            padding: 15px 25px;
+            border-radius: 12px 12px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #eee;
+        }
+        .result-count {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+        .result-count span {
+            color: var(--price-orange); /* 橙色高亮 */
+            font-size: 20px;
+            margin: 0 5px;
+        }
+
+        /* 车辆列表 */
+        .car-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* 宽卡片设计 */
+        .car-card-wide {
+            background: var(--white);
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+            box-shadow: var(--shadow-card);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border: 1px solid #eee;
+        }
+        .car-card-wide:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 51, 102, 0.15);
+        }
+        .car-img-box {
+            width: 320px;
+            height: 240px;
+            position: relative;
+            flex-shrink: 0;
+        }
+        .car-img-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .car-badge {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: var(--accent-gold);
+            color: var(--white);
+            padding: 5px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .car-info-box {
+            padding: 25px 30px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .car-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+        }
+        .car-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--primary-blue);
+            margin: 0;
+        }
+        .car-rating {
+            background: #F0F2F5;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 13px;
+            color: var(--text-dark);
+            font-weight: 600;
+        }
+        .car-specs-row {
+            display: flex;
+            gap: 25px;
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 1px dashed #eee;
+        }
+        .spec-item {
+            font-size: 14px;
+            color: var(--text-gray);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .spec-item i {
+            color: var(--primary-blue);
+            width: 20px;
+            text-align: center;
+        }
+        .car-desc {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            line-clamp: 2;
+            color: var(--text-gray);
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        .car-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .price-tag {
+            display: flex;
+            align-items: baseline;
+        }
+        .currency {
+            font-size: 16px;
+            color: var(--text-gray);
+            margin-right: 2px;
+        }
+        /* --- 价格修改为橙色 --- */
+        .price-value {
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--price-orange); /* 关键修改点 */
+            line-height: 1;
+        }
+        .price-unit {
+            font-size: 14px;
+            color: var(--text-gray);
+            margin-left: 5px;
+        }
+        /* --- 预订按钮改为链接样式 --- */
+        .btn-book {
+            background: var(--primary-blue);
+            color: var(--white);
+            border: none;
+            padding: 12px 30px;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none; /* 移除下划线 */
+            display: inline-flex; /* 保持按钮尺寸 */
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-book:hover {
+            background: var(--price-orange); /* 悬停时变为深一点的橙色或保持原色 */
+            color: var(--white);
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            .search-capsule {
+                flex-direction: column;
+                gap: 15px;
+                border-radius: 20px;
+                padding: 20px;
+            }
+            .capsule-item:not(:last-child)::after {
+                display: none;
+            }
+            .car-card-wide {
+                flex-direction: column;
+            }
+            .car-img-box {
+                width: 100%;
+                height: 200px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+   <!-- 导航栏容器 -->
+<nav class="main-nav">
+    <!-- 左侧 Logo 区域 -->
+    <div class="nav-logo">
+        <a href="#">CAR RENTAL</a>
+    </div>
+
+    <!-- 右侧 菜单区域 -->
+    <ul class="nav-menu">
+        <li><a href="index.html">首页</a></li>
+        <li><a href="list.html">全部车辆</a></li>
+        <li><a href="#">企业服务</a></li>
+        <li><a href="#">长租优惠</a></li>
+        <li><a href="map.html">网点查询</a></li>
+        <li><a href="profile.html">个人中心</a></li>
+    </ul>
+</nav>
+
+    <!-- 2. 头部：复刻 list 样式，显示 index 查询条件 -->
+    <header class="page-header">
+        <div class="header-content">
+            <h1>您的专属座驾推荐</h1>
+            <!-- 搜索条件胶囊条 -->
+            <div class="search-capsule">
+                <!-- 严格匹配 index.html 的立即查询条件 -->
+                <div class="capsule-item">
+                    <span class="capsule-label">取车网点</span>
+                    <span class="capsule-value">天河机场T3航站楼</span> <!-- 假设这是 index 的查询条件 -->
+                </div>
+                <div class="capsule-item">
+                    <span class="capsule-label">取车时间</span>
+                    <span class="capsule-value">04月11日 14:00</span> <!-- 假设这是 index 的查询条件 -->
+                </div>
+                <div class="capsule-item">
+                    <span class="capsule-label">还车时间</span>
+                    <span class="capsule-value">04月15日 12:00</span> <!-- 假设这是 index 的查询条件 -->
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 3. 主体内容 -->
+    <div class="results-container">
+        <!-- 统计条 -->
+        <div class="result-stats">
+            <div class="result-count">
+                共找到 <span>3</span> 辆符合条件的车辆
+            </div>
+            <div style="font-size: 14px; color: var(--text-gray);">
+                排序： 
+                <a href="#" style="color: var(--primary-blue); font-weight: bold;">综合推荐</a> | 
+                <a href="#" style="color: var(--text-gray);">价格从低到高</a>
+            </div>
+        </div>
+
+        <!-- 车辆列表 -->
+        <div class="car-list">
+            
+            <!-- 车辆 1 -->
+            <article class="car-card-wide">
+                <div class="car-img-box">
+                    <img src="https://images.unsplash.com/photo-1606220838315-056192d5e927?auto=format&fit=crop&w=800&q=80" alt="Tesla Model Y">
+                    <div class="car-badge">新能源</div>
+                </div>
+                <div class="car-info-box">
+                    <div>
+                        <div class="car-header">
+                            <h3 class="car-title">Tesla Model Y 长续航版</h3>
+                            <div class="car-rating"><i class="fas fa-star" style="color: var(--accent-gold)"></i> 4.9 (128评价)</div>
+                        </div>
+                        <div class="car-specs-row">
+                            <div class="spec-item"><i class="fas fa-bolt"></i> 纯电动</div>
+                            <div class="spec-item"><i class="fas fa-tachometer-alt"></i> 5.0秒加速</div>
+                            <div class="spec-item"><i class="fas fa-user"></i> 5座</div>
+                            <div class="spec-item"><i class="fas fa-suitcase"></i> 2大行李</div>
+                        </div>
+                        <p class="car-desc">
+                            全景天幕玻璃车顶，超低的用车成本，配备Autopilot自动辅助驾驶功能，非常适合城市通勤及周边短途旅行。
+                        </p>
+                    </div>
+                    <div class="car-footer">
+                        <div class="price-tag">
+                            <span class="currency">¥</span>
+                            <span class="price-value">520</span> <!-- 橙色 -->
+                            <span class="price-unit">/天</span>
+                        </div>
+                        <!-- 修改为跳转到 detail.html -->
+                        <a href="detail.html" class="btn-book">立即预订</a>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 车辆 2 -->
+            <article class="car-card-wide">
+                <div class="car-img-box">
+                    <img src="https://images.unsplash.com/photo-1606611013016-969c19ba27bb?auto=format&fit=crop&w=800&q=80" alt="Audi Q5L">
+                    <div class="car-badge" style="background: var(--primary-blue);">热销</div>
+                </div>
+                <div class="car-info-box">
+                    <div>
+                        <div class="car-header">
+                            <h3 class="car-title">Audi Q5L 45 TFSI 豪华动感</h3>
+                            <div class="car-rating"><i class="fas fa-star" style="color: var(--accent-gold)"></i> 4.8 (96评价)</div>
+                        </div>
+                        <div class="car-specs-row">
+                            <div class="spec-item"><i class="fas fa-gas-pump"></i> 2.0T 汽油</div>
+                            <div class="spec-item"><i class="fas fa-cogs"></i> 7挡双离合</div>
+                            <div class="spec-item"><i class="fas fa-user"></i> 5座</div>
+                            <div class="spec-item"><i class="fas fa-suitcase"></i> 3大行李</div>
+                        </div>
+                        <p class="car-desc">
+                            奥迪经典的Quattro四驱系统，空间宽敞，内饰科技感强。无论是商务接待还是家庭出游，都是体面且实用的选择。
+                        </p>
+                    </div>
+                    <div class="car-footer">
+                        <div class="price-tag">
+                            <span class="currency">¥</span>
+                            <span class="price-value">680</span> <!-- 橙色 -->
+                            <span class="price-unit">/天</span>
+                        </div>
+                        <!-- 修改为跳转到 detail.html -->
+                        <a href="detail.html" class="btn-book">立即预订</a>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 车辆 3 -->
+            <article class="car-card-wide">
+                <div class="car-img-box">
+                    <img src="https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=800&q=80" alt="BMW X5">
+                </div>
+                <div class="car-info-box">
+                    <div>
+                        <div class="car-header">
+                            <h3 class="car-title">BMW X5 xDrive30i</h3>
+                            <div class="car-rating"><i class="fas fa-star" style="color: var(--accent-gold)"></i> 5.0 (45评价)</div>
+                        </div>
+                        <div class="car-specs-row">
+                            <div class="spec-item"><i class="fas fa-gas-pump"></i> 2.0T 汽油</div>
+                            <div class="spec-item"><i class="fas fa-cogs"></i> 8挡手自一体</div>
+                            <div class="spec-item"><i class="fas fa-user"></i> 5座</div>
+                            <div class="spec-item"><i class="fas fa-suitcase"></i> 3大行李</div>
+                        </div>
+                        <p class="car-desc">
+                            宝马经典的操控体验，豪华的内饰氛围，后排空间宽敞，是高端商务出行的首选车型。
+                        </p>
+                    </div>
+                    <div class="car-footer">
+                        <div class="price-tag">
+                            <span class="currency">¥</span>
+                            <span class="price-value">950</span> <!-- 橙色 -->
+                            <span class="price-unit">/天</span>
+                        </div>
+                        <!-- 修改为跳转到 detail.html -->
+                        <a href="detail.html" class="btn-book">立即预订</a>
+                    </div>
+                </div>
+            </article>
+
+        </div>
+    </div>
+
+</body>
+</html>

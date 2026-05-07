@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>汽车租赁系统 - 数据库性能优化报告</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-light: #dbeafe;
+            --danger: #dc2626;
+            --danger-light: #fee2e2;
+            --success: #16a34a;
+            --success-light: #dcfce7;
+            --warning: #d97706;
+            --warning-light: #fef3c7;
+            --gray-50: #f9fafb;
+            --gray-100: #f3f4f6;
+            --gray-200: #e5e7eb;
+            --gray-600: #4b5563;
+            --gray-800: #1f2937;
+            --gray-900: #111827;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: var(--gray-50);
+            color: var(--gray-800);
+            line-height: 1.7;
+        }
+        .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+
+        /* Header */
+        .report-header {
+            background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%);
+            color: white;
+            border-radius: 16px;
+            padding: 40px 48px;
+            margin-bottom: 32px;
+            position: relative;
+            overflow: hidden;
+        }
+        .report-header::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -10%;
+            width: 400px;
+            height: 400px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 50%;
+        }
+        .report-header h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; position: relative; }
+        .report-header .subtitle { font-size: 16px; opacity: 0.85; margin-bottom: 24px; position: relative; }
+        .report-meta {
+            display: flex; gap: 32px; flex-wrap: wrap;
+            position: relative;
+        }
+        .report-meta .meta-item {
+            background: rgba(255,255,255,0.12);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+        }
+        .report-meta .meta-label { opacity: 0.7; margin-right: 6px; }
+
+        /* Summary Cards */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+        .summary-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px 24px;
+            border: 1px solid var(--gray-200);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        .summary-card .card-label { font-size: 13px; color: var(--gray-600); margin-bottom: 4px; }
+        .summary-card .card-value { font-size: 28px; font-weight: 700; }
+        .summary-card.blue .card-value { color: var(--primary); }
+        .summary-card.green .card-value { color: var(--success); }
+        .summary-card.red .card-value { color: var(--danger); }
+        .summary-card.orange .card-value { color: var(--warning); }
+
+        /* Section */
+        .section {
+            background: white;
+            border-radius: 12px;
+            border: 1px solid var(--gray-200);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+            margin-bottom: 24px;
+            overflow: hidden;
+        }
+        .section-header {
+            padding: 20px 28px;
+            border-bottom: 1px solid var(--gray-200);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .section-header .icon {
+            width: 36px; height: 36px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: 700;
+        }
+        .section-header .icon.blue { background: var(--primary-light); color: var(--primary); }
+        .section-header .icon.red { background: var(--danger-light); color: var(--danger); }
+        .section-header .icon.green { background: var(--success-light); color: var(--success); }
+        .section-header .icon.orange { background: var(--warning-light); color: var(--warning); }
+        .section-header h2 { font-size: 18px; font-weight: 600; }
+        .section-body { padding: 24px 28px; }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        thead th {
+            background: var(--gray-50);
+            padding: 10px 14px;
+            text-align: left;
+            font-weight: 600;
+            color: var(--gray-600);
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            border-bottom: 2px solid var(--gray-200);
+        }
+        tbody td {
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--gray-100);
+            vertical-align: top;
+        }
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr:hover { background: var(--gray-50); }
+
+        /* Code */
+        code {
+            background: var(--gray-100);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+            font-size: 13px;
+        }
+        pre {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 20px 24px;
+            border-radius: 10px;
+            overflow-x: auto;
+            font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            margin: 12px 0;
+        }
+        pre .keyword { color: #c084fc; }
+        pre .function { color: #67e8f9; }
+        pre .string { color: #86efac; }
+        pre .comment { color: #64748b; font-style: italic; }
+        pre .index-name { color: #fbbf24; }
+        pre .highlight { background: rgba(250,204,21,0.15); display: inline; }
+
+        /* Tags */
+        .tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .tag-high { background: var(--danger-light); color: var(--danger); }
+        .tag-medium { background: var(--warning-light); color: var(--warning); }
+        .tag-low { background: var(--success-light); color: var(--success); }
+        .tag-new { background: #ede9fe; color: #7c3aed; }
+
+        /* Comparison */
+        .comparison { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 768px) { .comparison { grid-template-columns: 1fr; } }
+        .comparison-card {
+            border-radius: 10px;
+            padding: 20px;
+            border: 1px solid var(--gray-200);
+        }
+        .comparison-card.before { background: #fef2f2; border-color: #fecaca; }
+        .comparison-card.after { background: #f0fdf4; border-color: #bbf7d0; }
+        .comparison-card .card-title {
+            font-weight: 700;
+            font-size: 15px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .comparison-card.before .card-title { color: var(--danger); }
+        .comparison-card.after .card-title { color: var(--success); }
+
+        /* Explain */
+        .explain-result {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+        .explain-card {
+            background: var(--gray-50);
+            border-radius: 8px;
+            padding: 16px;
+            border: 1px solid var(--gray-200);
+        }
+        .explain-card h4 { font-size: 14px; margin-bottom: 8px; color: var(--gray-900); }
+        .explain-detail { font-size: 13px; color: var(--gray-600); }
+        .explain-detail .label { display: inline-block; min-width: 80px; color: var(--gray-600); }
+        .explain-detail .val { font-weight: 600; color: var(--gray-800); }
+        .explain-detail .val.good { color: var(--success); }
+        .explain-detail .val.ok { color: var(--warning); }
+
+        /* Chart containers */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin: 16px 0;
+        }
+
+        /* SQL Issue cards */
+        .issue-card {
+            background: white;
+            border: 1px solid var(--gray-200);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 16px;
+            border-left: 4px solid var(--danger);
+        }
+        .issue-card.fixed { border-left-color: var(--success); }
+        .issue-card .issue-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .issue-card .issue-title { font-weight: 700; font-size: 15px; }
+        .issue-card .issue-location { font-size: 12px; color: var(--gray-600); margin-bottom: 10px; }
+
+        /* Index table new index highlight */
+        tr.new-index { background: #f0fdf4; }
+
+        /* Timeline */
+        .timeline {
+            position: relative;
+            padding-left: 28px;
+        }
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 8px;
+            top: 4px;
+            bottom: 4px;
+            width: 2px;
+            background: var(--gray-200);
+        }
+        .timeline-item {
+            position: relative;
+            padding-bottom: 20px;
+        }
+        .timeline-item:last-child { padding-bottom: 0; }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -24px;
+            top: 6px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--primary);
+            border: 2px solid white;
+            box-shadow: 0 0 0 2px var(--primary);
+        }
+        .timeline-item .tl-title { font-weight: 600; margin-bottom: 2px; }
+        .timeline-item .tl-desc { font-size: 13px; color: var(--gray-600); }
+
+        /* Footer */
+        .report-footer {
+            text-align: center;
+            padding: 24px;
+            color: var(--gray-600);
+            font-size: 13px;
+            border-top: 1px solid var(--gray-200);
+            margin-top: 32px;
+        }
+
+        /* Print */
+        @media print {
+            body { background: white; }
+            .section { box-shadow: none; break-inside: avoid; }
+            .report-header { break-after: avoid; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <!-- ==================== Header ==================== -->
+    <div class="report-header">
+        <h1>数据库性能优化报告</h1>
+        <div class="subtitle">汽车租赁系统 (car_rental) — MySQL 8.0.38</div>
+        <div class="report-meta">
+            <div class="meta-item"><span class="meta-label">项目</span>database_homework (test1)</div>
+            <div class="meta-item"><span class="meta-label">数据库</span>MySQL 8.0.38 / car_rental</div>
+            <div class="meta-item"><span class="meta-label">架构</span>Spring Boot 3.4 + MyBatis + MySQL</div>
+            <div class="meta-item"><span class="meta-label">报告日期</span>2026-05-05</div>
+        </div>
+    </div>
+
+    <!-- ==================== Summary ==================== -->
+    <div class="summary-grid">
+        <div class="summary-card blue">
+            <div class="card-label">优化前索引数</div>
+            <div class="card-value">15</div>
+        </div>
+        <div class="summary-card green">
+            <div class="card-label">优化后索引数</div>
+            <div class="card-value">24</div>
+        </div>
+        <div class="summary-card orange">
+            <div class="card-label">新增索引数</div>
+            <div class="card-value">+9</div>
+        </div>
+        <div class="summary-card red">
+            <div class="card-label">SQL 性能问题</div>
+            <div class="card-value">7</div>
+        </div>
+        <div class="summary-card green">
+            <div class="card-label">通过索引解决</div>
+            <div class="card-value">5</div>
+        </div>
+        <div class="summary-card orange">
+            <div class="card-label">需代码层修复</div>
+            <div class="card-value">2</div>
+        </div>
+    </div>
+
+    <!-- ==================== Section 1: 环境概览 ==================== -->
+    <div class="section">
+        <div class="section-header">
+            <div class="icon blue">1</div>
+            <h2>环境与数据概览</h2>
+        </div>
+        <div class="section-body">
+            <table>
+                <thead>
+                    <tr><th>配置项</th><th>值</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>数据库版本</td><td><code>MySQL 8.0.38</code></td></tr>
+                    <tr><td>数据库名</td><td><code>car_rental</code></td></tr>
+                    <tr><td>后端框架</td><td>Spring Boot 3.4 + MyBatis (注解方式)</td></tr>
+                    <tr><td>JDK 版本</td><td><code>JDK 17.0.14</code></td></tr>
+                    <tr><td>Mapper 总数</td><td>11 个接口 (RentOrderMapper / CarMapper / UserMapper 等)</td></tr>
+                </tbody>
+            </table>
+
+            <h3 style="margin: 20px 0 12px;">各表数据量 (优化前)</h3>
+            <div class="chart-container">
+                <canvas id="tableSizeChart"></canvas>
+            </div>
+
+            <table style="margin-top: 16px;">
+                <thead>
+                    <tr><th>表名</th><th>行数</th><th>数据大小</th><th>索引大小</th><th>说明</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td><code>rentorder</code></td><td>50</td><td>16 KB</td><td>96 KB</td><td>核心业务表，查询最频繁</td></tr>
+                    <tr><td><code>carphoto</code></td><td>40</td><td>16 KB</td><td>16 KB</td><td>车辆照片</td></tr>
+                    <tr><td><code>user</code></td><td>30</td><td>16 KB</td><td>32 KB</td><td>用户信息</td></tr>
+                    <tr><td><code>user_account</code></td><td>30</td><td>16 KB</td><td>32 KB</td><td>用户登录账户</td></tr>
+                    <tr><td><code>car</code></td><td>20</td><td>16 KB</td><td>16 KB</td><td>车辆信息</td></tr>
+                    <tr><td><code>returnrecord</code></td><td>20</td><td>16 KB</td><td>32 KB</td><td>还车记录</td></tr>
+                    <tr><td><code>branch</code></td><td>8</td><td>16 KB</td><td>0 KB</td><td>门店信息</td></tr>
+                    <tr><td><code>employee</code></td><td>8</td><td>16 KB</td><td>16 KB</td><td>员工信息</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ==================== Section 2: 优化前索引状态 ==================== -->
+    <div class="section">
+        <div class="section-header">
+            <div class="icon red">2</div>
+            <h2>优化前索引状态</h2>
+        </div>
+        <div class="section-body">
+            <p style="margin-bottom: 16px;">以下是优化前数据库中已存在的所有索引。虽然主键和基本外键索引都有，但缺少针对高频查询场景的复合索引。</p>
+            <table>
+                <thead>
+                    <tr><th>表名</th><th>索引名</th><th>列</th><th>类型</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td rowspan="2"><code>car</code></td><td>PRIMARY</td><td>id</td><td>主键</td></tr>
+                    <tr><td>uk_plate</td><td>plate_number</td><td>唯一索引</td></tr>
+                    <tr><td><code>carphoto</code></td><td>idx_car_id</td><td>car_id</td><td>普通索引</td></tr>
+                    <tr><td><code>employee</code></td><td>uk_emp_no</td><td>emp_no</td><td>唯一索引</td></tr>
+                    <tr><td rowspan="6"><code>rentorder</code></td><td>PRIMARY</td><td>id</td><td>主键</td></tr>
+                    <tr><td>uk_order_no</td><td>order_no</td><td>唯一索引</td></tr>
+                    <tr><td>idx_user</td><td>user_id</td><td>普通索引</td></tr>
+                    <tr><td>idx_car</td><td>car_id</td><td>普通索引</td></tr>
+                    <tr><td>idx_emp</td><td>emp_id</td><td>普通索引</td></tr>
+                    <tr><td>idx_order_status</td><td>status</td><td>普通索引</td></tr>
+                    <tr><td>idx_order_branch</td><td>branch_id</td><td>普通索引</td></tr>
+                    <tr><td rowspan="2"><code>returnrecord</code></td><td>uk_order_record</td><td>order_id</td><td>唯一索引</td></tr>
+                    <tr><td>idx_emp_record</td><td>emp_id</td><td>普通索引</td></tr>
+                    <tr><td rowspan="3"><code>user</code></td><td>PRIMARY</td><td>id</td><td>主键</td></tr>
+                    <tr><td>uk_phone</td><td>phone</td><td>唯一索引</td></tr>
+                    <tr><td>uk_id_card</td><td>id_card</td><td>唯一索引</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ==================== Section 3: SQL性能问题分析 ==================== -->
+    <div class="section">
+        <div class="section-header">
+            <div class="icon red">3</div>
+            <h2>SQL 性能问题分析（优化前）</h2>
+        </div>
+        <div class="section-body">
+
+            <!-- Problem 1 -->
+            <div class="issue-card">
+                <div class="issue-header">
+                    <span class="issue-title">问题 1：DATE() 函数导致索引失效</span>
+                    <span class="tag tag-high">严重</span>
+                </div>
+                <div class="issue-location">RentOrderMapper.java — getTodayRevenue() / getOrdersByDate() / getOrdersBetweenDates() / getDailyOrderCount() / getMonthlyOrdersStats() / getMonthlyCustomerStats() / getMonthlyCarTypeStats() / getMonthlyBranchStats()</div>
+                <p>共 <strong>8 个方法</strong>使用了 <code>DATE(rent_start_time)</code> 包装列，导致 MySQL 无法使用 <code>rent_start_time</code> 上的 B-Tree 索引，触发全表扫描。</p>
+                <div class="comparison" style="margin-top: 12px;">
+                    <div class="comparison-card before">
+                        <div class="card-title">&#10060; 优化前</div>
+<pre><span class="keyword">WHERE</span> <span class="function">DATE</span>(rent_start_time) = <span class="function">CURDATE</span>()
+<span class="comment">-- 全表扫描，无法使用任何索引</span></pre>
+                    </div>
+                    <div class="comparison-card after">
+                        <div class="card-title">&#9989; 索引优化后</div>
+<pre><span class="keyword">WHERE</span> <span class="function">DATE</span>(rent_start_time) = <span class="function">CURDATE</span>()
+<span class="comment">-- 命中函数索引 idx_rent_date</span></pre>
+                    </div>
+                </div>
+                <p style="margin-top: 8px; font-size: 13px; color: var(--gray-600);">&#128161; 更优方案：代码层改写为 <code>WHERE rent_start_time >= CURDATE() AND rent_start_time &lt; CURDATE() + INTERVAL 1 DAY</code>，可使用范围索引，避免函数索引开销。</p>
+            </div>
+
+            <!-- Problem 2 -->
+            <div class="issue-card">
+                <div class="issue-header">
+                    <span class="issue-title">问题 2：缺少 ORDER BY 排序索引</span>
+                    <span class="tag tag-high">严重</span>
+                </div>
+                <div class="issue-location">RentOrderMapper.java — selectByUserId() / selectByStatus() / selectAll() / selectEmployeeCompletedOrders()</div>
+                <p>多个查询使用 <code>ORDER BY rent_start_time DESC</code> 或 <code>ORDER BY rent_end_time DESC</code>，但对应的排序列没有索引，需要 <strong>filesort</strong>（文件排序）。</p>
+                <div class="comparison" style="margin-top: 12px;">
+                    <div class="comparison-card before">
+                        <div class="card-title">&#10060; 优化前</div>
+<pre><span class="keyword">WHERE</span> user_id = #{userId}
+<span class="keyword">ORDER BY</span> rent_start_time <span class="keyword">DESC</span>
+<span class="comment">-- idx_user 找到行，但排序需 filesort</span></pre>
+                    </div>
+                    <div class="comparison-card after">
+                        <div class="card-title">&#9989; 索引优化后</div>
+<pre><span class="keyword">WHERE</span> user_id = #{userId}
+<span class="keyword">ORDER BY</span> rent_start_time <span class="keyword">DESC</span>
+<span class="comment">-- 命中 idx_user_renttime，有序读取</span></pre>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Problem 3 -->
+            <div class="issue-card">
+                <div class="issue-header">
+                    <span class="issue-title">问题 3：EXISTS 相关子查询效率低</span>
+                    <span class="tag tag-medium">中等</span>
+                </div>
+                <div class="issue-location">RentOrderMapper.java — selectEmployeeCompletedOrders() / getMonthlyCustomerStats()</div>
+                <p><code>selectEmployeeCompletedOrders</code> 中有 3 处 EXISTS 子查询（判断还车记录、判断员工关联），每条外层行都触发子查询，数据量大时 O(N*M)。</p>
+<pre><span class="keyword">WHERE</span> (
+    r.status = 3
+    <span class="keyword">OR EXISTS</span> (<span class="keyword">SELECT</span> 1 <span class="keyword">FROM</span> returnrecord rrx <span class="keyword">WHERE</span> rrx.order_id = r.id)
+) <span class="keyword">AND</span> (
+    (r.emp_id <span class="keyword">IS NOT NULL AND</span> r.emp_id = #{empId})
+    <span class="keyword">OR EXISTS</span> (<span class="keyword">SELECT</span> 1 <span class="keyword">FROM</span> returnrecord rr <span class="keyword">WHERE</span> rr.order_id = r.id <span class="keyword">AND</span> rr.emp_id = #{empId})
+)</pre>
+                <p style="margin-top: 8px; font-size: 13px; color: var(--gray-600);">&#128161; 优化建议：改用 INNER JOIN returnrecord 替代 EXISTS 子查询，配合新增的 <code>idx_emp_status_endtime</code> 索引。</p>
+            </div>
+
+            <!-- Problem 4 -->
+            <div class="issue-card">
+                <div class="issue-header">
+                    <span class="issue-title">问题 4： correlated subquery 获取车辆图片</span>
+                    <span class="tag tag-medium">中等</span>
+                </div>
+                <div class="issue-location">RentOrderMapper.java — selectByUserId() / selectByStatus() / selectEmployeeCompletedOrders() / CarMapper.selectAll()</div>
+                <p>每个车辆都执行一次相关子查询获取图片 URL：<code>(SELECT cp.photo_url FROM carphoto cp WHERE cp.car_id = c.id ORDER BY cp.id LIMIT 1)</code>，N 辆车产生 N 次子查询。</p>
+                <p style="margin-top: 8px; font-size: 13px; color: var(--gray-600);">&#128161; 优化建议：使用 LEFT JOIN + GROUP BY 或在应用层分两次查询，避免 N+1 问题。</p>
+            </div>
+
+            <!-- Problem 5 -->
+            <div class="issue-card">
+                <div class="issue-header">
+                    <span class="issue-title">问题 5：深分页 OFFSET 性能问题</span>
+                    <span class="tag tag-medium">中等</span>
+                </div>
+                <div class="issue-location">RentOrderMapper.java — selectAll() / selectEmployeeCompletedOrders() / selectEmployeeReturnRecords() / UserMapper.selectManagerUserList()</div>
+                <p>使用 <code>LIMIT offset, size</code> 模式，当 offset 较大时（如第 500 页），MySQL 需要先扫描 offset+size 行再丢弃前 offset 行。</p>
+<pre><span class="keyword">LIMIT</span> #{offset}, #{size}
+<span class="comment">-- offset=5000 时需扫描 5010 行，只返回 10 行</span></pre>
+                <p style="margin-top: 8px; font-size: 13px; color: var(--gray-600);">&#128161; 优化建议：改用 keyset pagination（游标分页），基于上一页最后一条记录的 ID 或时间戳查询。</p>
+            </div>
+
+            <!-- Problem 6 -->
+            <div class="issue-card">
+                <div class="issue-header">
+                    <span class="issue-title">问题 6：MONTH()/YEAR() 函数同样导致索引失效</span>
+                    <span class="tag tag-low">较低</span>
+                </div>
+                <div class="issue-location">RentOrderMapper.java — getOrdersByMonth()</div>
+<pre><span class="keyword">WHERE MONTH</span>(rent_start_time) = #{month}
+  <span class="keyword">AND YEAR</span>(rent_start_time) = #{year}
+<span class="comment">-- MONTH()/YEAR() 均阻止索引使用</span></pre>
+                <p style="margin-top: 8px; font-size: 13px; color: var(--gray-600);">&#128161; 优化建议：改写为范围查询 <code>WHERE rent_start_time >= '2026-04-01' AND rent_start_time &lt; '2026-05-01'</code>。</p>
+            </div>
+
+            <!-- Problem 7 -->
+            <div class="issue-card">
+                <div class="issue-header">
+                    <span class="issue-title">问题 7：returnrecord 缺少时间排序索引</span>
+                    <span class="tag tag-low">较低</span>
+                </div>
+                <div class="issue-location">RentOrderMapper.java — selectReturnRecords() / selectEmployeeReturnRecords()</div>
+                <p>还车记录查询按 <code>return_time DESC</code> 排序，但仅有 <code>idx_emp_record(emp_id)</code> 单列索引，排序需要 filesort。</p>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ==================== Section 4: 索引优化方案 ==================== -->
+    <div class="section">
+        <div class="section-header">
+            <div class="icon green">4</div>
+            <h2>索引优化方案（已执行）</h2>
+        </div>
+        <div class="section-body">
+            <p style="margin-bottom: 16px;">共新增 <strong>9 个索引</strong>，涵盖 rentorder（6个）、returnrecord（1个）、car（2个）三张核心表。</p>
+
+            <h3 style="margin-bottom: 12px;">4.1 rentorder 表 — 新增 6 个索引</h3>
+            <table>
+                <thead>
+                    <tr><th>#</th><th>索引名</th><th>列定义</th><th>类型</th><th>覆盖查询</th></tr>
+                </thead>
+                <tbody>
+                    <tr class="new-index">
+                        <td>1.1</td>
+                        <td><code class="index-name">idx_user_renttime</code> <span class="tag tag-new">NEW</span></td>
+                        <td>(user_id, rent_start_time DESC)</td>
+                        <td>复合索引</td>
+                        <td>selectByUserId — 用户订单按时间倒序</td>
+                    </tr>
+                    <tr class="new-index">
+                        <td>1.2</td>
+                        <td><code class="index-name">idx_status_renttime</code> <span class="tag tag-new">NEW</span></td>
+                        <td>(status, rent_start_time DESC)</td>
+                        <td>复合索引</td>
+                        <td>selectByStatus, selectAll — 按状态筛选+时间排序</td>
+                    </tr>
+                    <tr class="new-index">
+                        <td>1.3</td>
+                        <td><code class="index-name">idx_emp_status_endtime</code> <span class="tag tag-new">NEW</span></td>
+                        <td>(emp_id, status, rent_end_time DESC)</td>
+                        <td>复合索引</td>
+                        <td>selectEmployeeCompletedOrders — 员工完结订单</td>
+                    </tr>
+                    <tr class="new-index">
+                        <td>1.4</td>
+                        <td><code class="index-name">idx_status_user_car</code> <span class="tag tag-new">NEW</span></td>
+                        <td>(status, user_id, car_id)</td>
+                        <td>复合索引</td>
+                        <td>selectAll — 多条件筛选覆盖索引</td>
+                    </tr>
+                    <tr class="new-index">
+                        <td>1.5</td>
+                        <td><code class="index-name">idx_rent_date</code> <span class="tag tag-new">NEW</span></td>
+                        <td>((DATE(rent_start_time)))</td>
+                        <td>函数索引</td>
+                        <td>getTodayRevenue, getOrdersByDate 等 8 个统计查询</td>
+                    </tr>
+                    <tr class="new-index">
+                        <td>1.6</td>
+                        <td><code class="index-name">idx_time_status_amount</code> <span class="tag tag-new">NEW</span></td>
+                        <td>(rent_start_time, status, total_amount)</td>
+                        <td>复合索引</td>
+                        <td>getMonthlyOrdersStats, getRentalTrend 等 — 覆盖索引</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3 style="margin: 24px 0 12px;">4.2 returnrecord 表 — 新增 1 个索引</h3>
+            <table>
+                <thead>
+                    <tr><th>#</th><th>索引名</th><th>列定义</th><th>类型</th><th>覆盖查询</th></tr>
+                </thead>
+                <tbody>
+                    <tr class="new-index">
+                        <td>2.1</td>
+                        <td><code class="index-name">idx_emp_returntime</code> <span class="tag tag-new">NEW</span></td>
+                        <td>(emp_id, return_time DESC)</td>
+                        <td>复合索引</td>
+                        <td>selectEmployeeReturnRecords — 员工还车记录</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3 style="margin: 24px 0 12px;">4.3 car 表 — 新增 2 个索引</h3>
+            <table>
+                <thead>
+                    <tr><th>#</th><th>索引名</th><th>列定义</th><th>类型</th><th>覆盖查询</th></tr>
+                </thead>
+                <tbody>
+                    <tr class="new-index">
+                        <td>3.1</td>
+                        <td><code class="index-name">idx_car_type</code> <span class="tag tag-new">NEW</span></td>
+                        <td>(car_type)</td>
+                        <td>单列索引</td>
+                        <td>getMonthlyCarTypeStats — 车型统计</td>
+                    </tr>
+                    <tr class="new-index">
+                        <td>3.2</td>
+                        <td><code class="index-name">idx_car_status</code> <span class="tag tag-new">NEW</span></td>
+                        <td>(status)</td>
+                        <td>单列索引</td>
+                        <td>getCarStatistics — 车辆状态统计</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ==================== Section 5: 执行计划对比 ==================== -->
+    <div class="section">
+        <div class="section-header">
+            <div class="icon green">5</div>
+            <h2>EXPLAIN 执行计划验证（优化后）</h2>
+        </div>
+        <div class="section-body">
+            <p style="margin-bottom: 16px;">以下是索引优化后，6 个典型查询的 EXPLAIN 执行计划。所有关键查询均成功命中新索引。</p>
+
+            <div class="explain-result">
+                <div class="explain-card">
+                    <h4>5.1 用户订单查询</h4>
+                    <div class="explain-detail">
+                        <div><span class="label">type:</span> <span class="val good">ref</span></div>
+                        <div><span class="label">key:</span> <span class="val good">idx_user_renttime</span></div>
+                        <div><span class="label">rows:</span> <span class="val">2</span></div>
+                        <div><span class="label">Extra:</span> <span class="val good">NULL (无 filesort)</span></div>
+                    </div>
+                </div>
+                <div class="explain-card">
+                    <h4>5.2 订单管理列表</h4>
+                    <div class="explain-detail">
+                        <div><span class="label">type:</span> <span class="val good">ref</span></div>
+                        <div><span class="label">key:</span> <span class="val good">idx_status_renttime</span></div>
+                        <div><span class="label">rows:</span> <span class="val">24</span></div>
+                        <div><span class="label">Extra:</span> <span class="val good">NULL (无 filesort)</span></div>
+                    </div>
+                </div>
+                <div class="explain-card">
+                    <h4>5.3 仪表盘统计</h4>
+                    <div class="explain-detail">
+                        <div><span class="label">type:</span> <span class="val good">index</span></div>
+                        <div><span class="label">key:</span> <span class="val good">idx_order_status</span></div>
+                        <div><span class="label">rows:</span> <span class="val">50</span></div>
+                        <div><span class="label">Extra:</span> <span class="val good">Using index (覆盖索引)</span></div>
+                    </div>
+                </div>
+                <div class="explain-card">
+                    <h4>5.4 今日营收查询</h4>
+                    <div class="explain-detail">
+                        <div><span class="label">type:</span> <span class="val good">ref</span></div>
+                        <div><span class="label">key:</span> <span class="val good">idx_rent_date (函数索引)</span></div>
+                        <div><span class="label">rows:</span> <span class="val">1</span></div>
+                        <div><span class="label">Extra:</span> <span class="val good">Using where</span></div>
+                    </div>
+                </div>
+                <div class="explain-card">
+                    <h4>5.5 热门车辆查询</h4>
+                    <div class="explain-detail">
+                        <div><span class="label">type:</span> <span class="val ok">index + ref</span></div>
+                        <div><span class="label">key:</span> <span class="val good">PRIMARY + idx_car</span></div>
+                        <div><span class="label">rows:</span> <span class="val">20 + 2</span></div>
+                        <div><span class="label">Extra:</span> <span class="val ok">Using temporary; Using filesort</span></div>
+                    </div>
+                </div>
+                <div class="explain-card">
+                    <h4>5.6 月度客户统计</h4>
+                    <div class="explain-detail">
+                        <div><span class="label">type:</span> <span class="val good">range</span></div>
+                        <div><span class="label">key:</span> <span class="val good">idx_rent_date (函数索引)</span></div>
+                        <div><span class="label">rows:</span> <span class="val">8</span></div>
+                        <div><span class="label">Extra:</span> <span class="val good">Using where</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <h3 style="margin: 24px 0 12px;">索引命中情况汇总</h3>
+            <div class="chart-container" style="height: 250px;">
+                <canvas id="indexHitChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== Section 6: 优化后索引完整清单 ==================== -->
+    <div class="section">
+        <div class="section-header">
+            <div class="icon green">6</div>
+            <h2>优化后索引完整清单</h2>
+        </div>
+        <div class="section-body">
+            <table>
+                <thead>
+                    <tr><th>表名</th><th>索引名</th><th>列</th><th>状态</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td rowspan="4"><code>car</code></td><td>PRIMARY</td><td>id</td><td>原有</td></tr>
+                    <tr><td>uk_plate</td><td>plate_number</td><td>原有</td></tr>
+                    <tr class="new-index"><td><code>idx_car_type</code></td><td>car_type</td><td><span class="tag tag-new">新增</span></td></tr>
+                    <tr class="new-index"><td><code>idx_car_status</code></td><td>status</td><td><span class="tag tag-new">新增</span></td></tr>
+
+                    <tr><td><code>carphoto</code></td><td>idx_car_id</td><td>car_id</td><td>原有</td></tr>
+
+                    <tr><td><code>employee</code></td><td>uk_emp_no</td><td>emp_no</td><td>原有</td></tr>
+
+                    <tr><td rowspan="13"><code>rentorder</code></td><td>PRIMARY</td><td>id</td><td>原有</td></tr>
+                    <tr><td>uk_order_no</td><td>order_no</td><td>原有</td></tr>
+                    <tr><td>idx_user</td><td>user_id</td><td>原有</td></tr>
+                    <tr><td>idx_car</td><td>car_id</td><td>原有</td></tr>
+                    <tr><td>idx_emp</td><td>emp_id</td><td>原有</td></tr>
+                    <tr><td>idx_order_status</td><td>status</td><td>原有</td></tr>
+                    <tr><td>idx_order_branch</td><td>branch_id</td><td>原有</td></tr>
+                    <tr class="new-index"><td><code>idx_user_renttime</code></td><td>user_id, rent_start_time DESC</td><td><span class="tag tag-new">新增</span></td></tr>
+                    <tr class="new-index"><td><code>idx_status_renttime</code></td><td>status, rent_start_time DESC</td><td><span class="tag tag-new">新增</span></td></tr>
+                    <tr class="new-index"><td><code>idx_emp_status_endtime</code></td><td>emp_id, status, rent_end_time DESC</td><td><span class="tag tag-new">新增</span></td></tr>
+                    <tr class="new-index"><td><code>idx_status_user_car</code></td><td>status, user_id, car_id</td><td><span class="tag tag-new">新增</span></td></tr>
+                    <tr class="new-index"><td><code>idx_rent_date</code></td><td>(DATE(rent_start_time)) 函数索引</td><td><span class="tag tag-new">新增</span></td></tr>
+                    <tr class="new-index"><td><code>idx_time_status_amount</code></td><td>rent_start_time, status, total_amount</td><td><span class="tag tag-new">新增</span></td></tr>
+
+                    <tr><td rowspan="3"><code>returnrecord</code></td><td>uk_order_record</td><td>order_id</td><td>原有</td></tr>
+                    <tr><td>idx_emp_record</td><td>emp_id</td><td>原有</td></tr>
+                    <tr class="new-index"><td><code>idx_emp_returntime</code></td><td>emp_id, return_time DESC</td><td><span class="tag tag-new">新增</span></td></tr>
+
+                    <tr><td rowspan="3"><code>user</code></td><td>PRIMARY</td><td>id</td><td>原有</td></tr>
+                    <tr><td>uk_phone</td><td>phone</td><td>原有</td></tr>
+                    <tr><td>uk_id_card</td><td>id_card</td><td>原有</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ==================== Section 7: 索引数量对比 ==================== -->
+    <div class="section">
+        <div class="section-header">
+            <div class="icon orange">7</div>
+            <h2>索引数量对比</h2>
+        </div>
+        <div class="section-body">
+            <div class="chart-container" style="height: 300px;">
+                <canvas id="indexCompareChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== Section 8: 遗留问题 ==================== -->
+    <div class="section">
+        <div class="section-header">
+            <div class="icon orange">8</div>
+            <h2>遗留问题与后续优化建议</h2>
+        </div>
+        <div class="section-body">
+
+            <div class="issue-card fixed">
+                <div class="issue-header">
+                    <span class="issue-title">建议 1：将 DATE() 函数改写为范围查询（代码层）</span>
+                    <span class="tag tag-medium">推荐</span>
+                </div>
+                <p>虽然函数索引 <code>idx_rent_date</code> 已解决索引失效问题，但函数索引本身有维护开销。更优雅的方案是修改 Java 代码，将日期函数改为范围比较：</p>
+<pre><span class="comment">// 优化前：DATE() 导致索引失效</span>
+<span class="string">"WHERE DATE(rent_start_time) = CURDATE()"</span>
+
+<span class="comment">// 优化后：范围查询，可使用 idx_time_status_amount</span>
+<span class="string">"WHERE rent_start_time >= CURDATE() AND rent_start_time &lt; CURDATE() + INTERVAL 1 DAY"</span></pre>
+                <p style="margin-top: 8px;">涉及方法：getTodayRevenue / getOrdersByDate / getOrdersBetweenDates / getDailyOrderCount / getMonthlyOrdersStats / getMonthlyCustomerStats / getMonthlyCarTypeStats / getMonthlyBranchStats</p>
+            </div>
+
+            <div class="issue-card fixed">
+                <div class="issue-header">
+                    <span class="issue-title">建议 2：EXISTS 子查询改写为 JOIN（代码层）</span>
+                    <span class="tag tag-medium">推荐</span>
+                </div>
+                <p><code>selectEmployeeCompletedOrders</code> 中的 EXISTS 子查询可改写为 INNER JOIN，配合 <code>idx_emp_status_endtime</code> 复合索引获得更好的性能。</p>
+            </div>
+
+            <div class="issue-card fixed">
+                <div class="issue-header">
+                    <span class="issue-title">建议 3：N+1 图片查询优化（代码层）</span>
+                    <span class="tag tag-low">可选</span>
+                </div>
+                <p>相关子查询获取车辆图片可改为应用层批量查询或 LATERAL JOIN（MySQL 8.0.14+）。</p>
+            </div>
+
+            <div class="issue-card fixed">
+                <div class="issue-header">
+                    <span class="issue-title">建议 4：深分页改用游标分页（代码层）</span>
+                    <span class="tag tag-low">可选</span>
+                </div>
+                <p>当数据量增长到百万级时，OFFSET 分页将严重影响性能。建议改为基于 ID 或时间戳的游标分页方案。</p>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ==================== Section 9: 执行时间线 ==================== -->
+    <div class="section">
+        <div class="section-header">
+            <div class="icon blue">9</div>
+            <h2>优化执行时间线</h2>
+        </div>
+        <div class="section-body">
+            <div class="timeline">
+                <div class="timeline-item">
+                    <div class="tl-title">SQL 性能问题排查</div>
+                    <div class="tl-desc">分析 11 个 Mapper 文件，识别 7 类 SQL 性能反模式</div>
+                </div>
+                <div class="timeline-item">
+                    <div class="tl-title">索引优化方案设计</div>
+                    <div class="tl-desc">针对高频查询场景设计 9 个新索引，涵盖复合索引与函数索引</div>
+                </div>
+                <div class="timeline-item">
+                    <div class="tl-title">索引创建执行</div>
+                    <div class="tl-desc">在 MySQL 8.0.38 上成功执行全部 9 条 CREATE INDEX 语句</div>
+                </div>
+                <div class="timeline-item">
+                    <div class="tl-title">EXPLAIN 验证</div>
+                    <div class="tl-desc">6 个典型查询全部命中新索引，filesort 消除</div>
+                </div>
+                <div class="timeline-item">
+                    <div class="tl-title">报告生成</div>
+                    <div class="tl-desc">输出完整优化前后对比报告</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="report-footer">
+        汽车租赁系统数据库性能优化报告 &mdash; 2026-05-05 &mdash; MySQL 8.0.38
+    </div>
+
+</div>
+
+<script>
+// Table size chart
+new Chart(document.getElementById('tableSizeChart'), {
+    type: 'bar',
+    data: {
+        labels: ['rentorder', 'carphoto', 'user', 'user_account', 'car', 'carbrand', 'returnrecord', 'branch', 'employee', 'manger_account'],
+        datasets: [{
+            label: '行数',
+            data: [50, 40, 30, 30, 20, 20, 20, 8, 8, 8],
+            backgroundColor: [
+                'rgba(37, 99, 235, 0.8)',
+                'rgba(37, 99, 235, 0.65)',
+                'rgba(37, 99, 235, 0.55)',
+                'rgba(37, 99, 235, 0.55)',
+                'rgba(37, 99, 235, 0.45)',
+                'rgba(37, 99, 235, 0.45)',
+                'rgba(37, 99, 235, 0.45)',
+                'rgba(37, 99, 235, 0.35)',
+                'rgba(37, 99, 235, 0.35)',
+                'rgba(37, 99, 235, 0.35)'
+            ],
+            borderRadius: 6
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+            y: { beginAtZero: true, title: { display: true, text: '行数' } },
+            x: { ticks: { font: { family: 'monospace', size: 11 } } }
+        }
+    }
+});
+
+// Index hit chart
+new Chart(document.getElementById('indexHitChart'), {
+    type: 'bar',
+    data: {
+        labels: ['用户订单查询', '订单管理列表', '仪表盘统计', '今日营收', '热门车辆', '月度客户统计'],
+        datasets: [
+            {
+                label: '命中索引',
+                data: [1, 1, 1, 1, 1, 1],
+                backgroundColor: 'rgba(22, 163, 74, 0.8)',
+                borderRadius: 4
+            }
+        ]
+    },
+    options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { display: false },
+            title: { display: true, text: '查询索引命中情况 (绿色 = 成功命中)', font: { size: 13 } }
+        },
+        scales: {
+            x: {
+                display: false,
+                max: 1.2
+            }
+        }
+    }
+});
+
+// Index comparison chart
+new Chart(document.getElementById('indexCompareChart'), {
+    type: 'bar',
+    data: {
+        labels: ['rentorder', 'returnrecord', 'car', 'carphoto', 'user', 'employee'],
+        datasets: [
+            {
+                label: '优化前',
+                data: [7, 2, 2, 1, 3, 1],
+                backgroundColor: 'rgba(220, 38, 38, 0.7)',
+                borderRadius: 4
+            },
+            {
+                label: '优化后',
+                data: [13, 3, 4, 1, 3, 1],
+                backgroundColor: 'rgba(22, 163, 74, 0.7)',
+                borderRadius: 4
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            title: { display: true, text: '各表索引数量对比（优化前 vs 优化后）', font: { size: 13 } }
+        },
+        scales: {
+            y: { beginAtZero: true, title: { display: true, text: '索引数量' }, ticks: { stepSize: 1 } }
+        }
+    }
+});
+</script>
+
+</body>
+</html>

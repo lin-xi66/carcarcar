@@ -1,0 +1,34 @@
+node_modules/
+dist/
+.env
+
+# Maven / Java 构建产物
+target/
+src/target/
+*.class
+*.jar
+*.jar.original
+
+# 本地 MySQL 导出（勿提交）
+database/_localhost*.sql
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+Thumbs.db
+.DS_Store
+nul
+
+# Claude
+.claude/
+
+# 日志
+*.log
+generate-log.txt
+
+# 临时文件
+*.tmp
+*.bak

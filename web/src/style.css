@@ -1,0 +1,141 @@
+:root {
+  --primary-blue: #003366;
+  --accent-gold: #d4af37;
+  --price-orange: #ff8500;
+  --bg-light: #f5f7fa;
+  --surface: #ffffff;
+  --surface-soft: #f9fbfd;
+  --text-dark: #1c1c1e;
+  --text-gray: #666666;
+  --border-color: #d9e1ea;
+  --shadow-sm: 0 5px 15px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.12);
+  --radius-md: 12px;
+  --radius-sm: 8px;
+  font-family:
+    "PingFang SC",
+    "Hiragino Sans GB",
+    "Microsoft YaHei UI",
+    "Microsoft YaHei",
+    "Noto Sans SC",
+    sans-serif;
+  color: var(--text-dark);
+  background: var(--bg-light);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background: var(--bg-light);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+#app {
+  min-height: 100vh;
+}
+
+.page-shell {
+  min-height: 100vh;
+}
+
+.section {
+  padding: 60px 10%;
+}
+
+.car-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 30px;
+}
+
+.car-grid-loading {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 30px;
+}
+
+.car-skeleton {
+  height: 340px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s infinite;
+}
+
+@keyframes skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.map-section {
+  background: var(--surface);
+  padding: 60px 10%;
+}
+
+.site-footer {
+  background: #111111;
+  color: #666666;
+  padding: 40px 10%;
+  text-align: center;
+  font-size: 12px;
+}
+
+@media (max-width: 1024px) {
+  .section,
+  .map-section,
+  .site-footer {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  .car-grid,
+  .car-grid-loading {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .section,
+  .map-section {
+    padding-top: 48px;
+    padding-bottom: 48px;
+  }
+
+  .car-grid,
+  .car-grid-loading {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .car-grid,
+  .car-grid-loading {
+    grid-template-columns: 1fr;
+  }
+}

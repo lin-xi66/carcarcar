@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人中心 - CAR RENTAL</title>
+    <style>
+        :root {
+            --primary-blue: #003366;
+            --primary-light: #e6f2ff;
+            --text-dark: #1C1C1E;
+            --text-gray: #8E8E93;
+            --border-color: #D1D1D6;
+            --card-bg: #FFFFFF;
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.08);
+            --radius-md: 12px;
+            --transition: all 0.3s ease;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+        body { background-color: #F2F2F7; color: var(--text-dark); min-height: 100vh; display: flex; flex-direction: column; }
+        a { text-decoration: none; color: inherit; }
+        ul { list-style: none; }
+
+        /* 导航栏 */
+        .navbar {
+            background-color: var(--primary-blue);
+            padding: 0 40px;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .logo { font-size: 20px; font-weight: 700; letter-spacing: 1px; }
+        .nav-links { display: flex; gap: 30px; }
+        .nav-links a { color: rgba(255,255,255,0.7); font-size: 15px; font-weight: 500; transition: var(--transition); }
+        .nav-links a:hover, .nav-links a.active { color: white; }
+
+        /* 布局 */
+        .container {
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 0 20px;
+            display: grid;
+            grid-template-columns: 240px 1fr;
+            gap: 24px;
+            flex: 1;
+            align-items: start;
+        }
+
+        /* 左侧菜单 */
+        .sidebar { display: flex; flex-direction: column; gap: 10px; }
+        .menu-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 20px;
+            background: var(--card-bg);
+            border-radius: var(--radius-md);
+            color: var(--text-dark);
+            font-weight: 500;
+            transition: var(--transition);
+            border: 1px solid transparent;
+            cursor: pointer;
+        }
+        .menu-content { display: flex; align-items: center; }
+        .menu-item i { margin-right: 12px; width: 20px; text-align: center; }
+        .menu-item:hover { background: var(--primary-light); color: var(--primary-blue); }
+        .menu-item.active { background: var(--primary-blue); color: white; box-shadow: 0 4px 12px rgba(0, 51, 102, 0.3); }
+        .expand-icon { font-size: 12px; transition: var(--transition); }
+        .menu-item.expanded .expand-icon { transform: rotate(90deg); }
+        .submenu { margin: 5px 0 5px 20px; display: none; flex-direction: column; gap: 5px; border-left: 2px solid var(--primary-light); padding-left: 28px; }
+        .submenu.show { display: flex; }
+        .submenu-item {
+            padding: 10px 15px;
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            color: var(--text-dark);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .submenu-item:hover { background: var(--primary-light); color: var(--primary-blue); padding-left: 20px; }
+        .submenu-item.active { background: var(--primary-blue); color: white; }
+
+        /* 右侧内容区 */
+        .content-area { display: flex; flex-direction: column; gap: 24px; }
+        .card { background: var(--card-bg); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); padding: 24px; border: 1px solid rgba(0,0,0,0.05); }
+        .profile-header { display: flex; align-items: center; gap: 24px; padding: 32px; }
+        .avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background-color: var(--primary-light);
+            color: var(--primary-blue);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: 700;
+            border: 2px solid var(--primary-blue);
+        }
+        .user-info h2 { font-size: 24px; margin-bottom: 8px; }
+        .user-info p { color: var(--text-gray); font-size: 15px; }
+        .user-level {
+            display: inline-block;
+            background: #FFD700;
+            color: #5a4a00;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            margin-top: 10px;
+        }
+
+        /* 统计 */
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+        .stat-item { text-align: center; padding: 20px; background: #F9F9F9; border-radius: 8px; border: 1px solid var(--border-color); }
+        .stat-value { font-size: 24px; font-weight: 700; color: var(--primary-blue); display: block; }
+        .stat-label { font-size: 14px; color: var(--text-gray); margin-top: 4px; display: block; }
+
+        /* 订单页面（默认隐藏，点击显示） */
+        .order-page { display: none; }
+        .order-page.active { display: block; }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .section-title { font-size: 18px; font-weight: 600; }
+        .view-all { font-size: 14px; color: var(--primary-blue); font-weight: 500; }
+        .order-table { width: 100%; border-collapse: collapse; }
+        .order-table th {
+            text-align: left;
+            padding: 12px 16px;
+            background: #F9F9F9;
+            color: var(--text-gray);
+            font-size: 13px;
+            font-weight: 600;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .order-table td { padding: 16px; border-bottom: 1px solid var(--border-color); font-size: 14px; color: var(--text-dark); }
+        .order-table tr:last-child td { border-bottom: none; }
+        
+        /* 状态标签 */
+        .status-badge { padding: 4px 10px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+        .status-pending { background: #FFF4E5; color: #FF8C00; }
+        .status-active { background: #E6FFF4; color: #009E5F; }
+        .status-completed { background: #E6F2FF; color: #003366; }
+        .status-canceled { background: #FFECEC; color: #D9302D; }
+        .status-refund { background: #F3E8FF; color: #784FD1; }
+
+        /* 按钮 */
+        .btn { padding: 6px 12px; border-radius: 4px; font-size: 13px; cursor: pointer; transition: var(--transition); border: 1px solid var(--border-color); }
+        .btn-primary { background: var(--primary-blue); color: white; border-color: var(--primary-blue); }
+        .btn-warning { background: #FF8C00; color: white; border-color: #FF8C00; }
+        .btn-success { background: #009E5F; color: white; border-color: #009E5F; }
+        .btn-danger { background: #D9302D; color: white; border-color: #D9302D; }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .container { grid-template-columns: 1fr; }
+            .sidebar { flex-direction: row; overflow-x: auto; }
+            .submenu { display: none !important; }
+            .profile-header { flex-direction: column; text-align: center; }
+            .stats-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+<!-- 导航 -->
+<nav class="navbar">
+    <div class="logo">CAR RENTAL</div>
+    <div class="nav-links">
+        <a href="index.html">首页</a>
+        <a href="list.html">全部车辆</a>
+        <a href="profile.html" class="active">个人中心</a>
+        <a href="map.html">网点查询</a>
+        <a href="#">企业服务</a>
+        <a href="#">帮助中心</a>
+    </div>
+    <div>登录</div>
+</nav>
+
+<div class="container">
+    <!-- 左侧菜单 -->
+    <aside class="sidebar">
+        <div class="menu-item active">
+            <div class="menu-content"><i class="fas fa-user"></i> 个人中心</div>
+        </div>
+
+        <!-- 我的订单（可展开） -->
+        <div class="menu-item" id="orderMenu">
+            <div class="menu-content"><i class="fas fa-car"></i> 我的订单</div>
+            <i class="fas fa-chevron-right expand-icon"></i>
+        </div>
+        <div class="submenu" id="orderSubmenu">
+            <div class="submenu-item" data-page="ongoing">进行中订单</div>
+            <div class="submenu-item" data-page="completed">已完成订单</div>
+            <div class="submenu-item" data-page="canceled">已取消订单</div>
+            <div class="submenu-item" data-page="refund">退款/售后</div>
+        </div>
+
+        <div class="menu-item" id="favoriteMenu">
+            <div class="menu-content"><i class="fas fa-heart"></i> 我的收藏</div>
+            <i class="fas fa-chevron-right expand-icon"></i>
+        </div>
+        <div class="submenu" id="favoriteSubmenu">
+            <div class="submenu-item">收藏车辆</div>
+            <div class="submenu-item">收藏网点</div>
+            <div class="submenu-item">浏览历史</div>
+        </div>
+
+        <div class="menu-item" id="walletMenu">
+            <div class="menu-content"><i class="fas fa-wallet"></i> 钱包 / 优惠券</div>
+            <i class="fas fa-chevron-right expand-icon"></i>
+        </div>
+        <div class="submenu" id="walletSubmenu">
+            <div class="submenu-item">余额明细</div>
+            <div class="submenu-item">优惠券</div>
+            <div class="submenu-item">积分中心</div>
+            <div class="submenu-item">发票管理</div>
+        </div>
+
+        <div class="menu-item" id="settingMenu">
+            <div class="menu-content"><i class="fas fa-cog"></i> 账号设置</div>
+            <i class="fas fa-chevron-right expand-icon"></i>
+        </div>
+        <div class="submenu" id="settingSubmenu">
+            <div class="submenu-item">个人资料</div>
+            <div class="submenu-item">联系方式</div>
+            <div class="submenu-item">实名认证</div>
+            <div class="submenu-item">登录安全</div>
+        </div>
+    </aside>
+
+    <!-- 右侧内容 -->
+    <main class="content-area">
+        <!-- 用户信息 -->
+        <div class="card profile-header">
+            <div class="avatar">李</div>
+            <div class="user-info">
+                <h2>李先生</h2>
+                <p>手机：138 **** 8888</p>
+                <p>邮箱：li@example.com</p>
+                <span class="user-level">👑 金牌会员</span>
+            </div>
+        </div>
+
+        <!-- 统计 -->
+        <div class="stats-grid">
+            <div class="stat-item"><span class="stat-value">3</span><span class="stat-label">进行中订单</span></div>
+            <div class="stat-item"><span class="stat-value">12</span><span class="stat-label">已完成订单</span></div>
+            <div class="stat-item"><span class="stat-value">¥2,400</span><span class="stat-label">可用优惠券</span></div>
+        </div>
+
+        <!-- 订单内容区（4个子页面） -->
+        <div class="card">
+            <!-- 1. 进行中订单 -->
+            <div class="order-page active" id="ongoing">
+                <div class="section-header">
+                    <div class="section-title">进行中订单</div>
+                </div>
+                <table class="order-table">
+                    <thead>
+                        <tr><th>订单号</th><th>车辆</th><th>租期</th><th>金额</th><th>状态</th><th>操作</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>#ORD-20260410</td><td>Tesla Model Y</td><td>04-10 至 04-12</td><td>¥1,800</td>
+                            <td><span class="status-badge status-active">使用中</span></td>
+                            <td><button class="btn btn-primary">查看详情</button> <button class="btn">申请续租</button></td>
+                        </tr>
+                        <tr>
+                            <td>#ORD-20260409</td><td>BMW 325Li</td><td>04-09 至 04-11</td><td>¥1,500</td>
+                            <td><span class="status-badge status-pending">待取车</span></td>
+                            <td><button class="btn btn-warning">去取车</button> <button class="btn">取消订单</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 2. 已完成订单 -->
+            <div class="order-page" id="completed">
+                <div class="section-header">
+                    <div class="section-title">已完成订单</div>
+                </div>
+                <table class="order-table">
+                    <thead>
+                        <tr><th>订单号</th><th>车辆</th><th>租期</th><th>金额</th><th>状态</th><th>操作</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>#ORD-20260301</td><td>Mercedes E300L</td><td>03-01 至 03-05</td><td>¥3,400</td>
+                            <td><span class="status-badge status-completed">已完成</span></td>
+                            <td><button class="btn">查看发票</button> <button class="btn">再来一单</button></td>
+                        </tr>
+                        <tr>
+                            <td>#ORD-20260115</td><td>Audi A6L</td><td>01-15 至 01-18</td><td>¥2,100</td>
+                            <td><span class="status-badge status-completed">已完成</span></td>
+                            <td><button class="btn">评价</button> <button class="btn">下载合同</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 3. 已取消订单 -->
+            <div class="order-page" id="canceled">
+                <div class="section-header">
+                    <div class="section-title">已取消订单</div>
+                </div>
+                <table class="order-table">
+                    <thead>
+                        <tr><th>订单号</th><th>车辆</th><th>租期</th><th>金额</th><th>状态</th><th>操作</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>#ORD-20260405</td><td>Toyota Camry</td><td>04-05 至 04-07</td><td>¥900</td>
+                            <td><span class="status-badge status-canceled">已取消</span></td>
+                            <td><button class="btn">查看原因</button> <button class="btn">重新下单</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 4. 退款/售后 -->
+            <div class="order-page" id="refund">
+                <div class="section-header">
+                    <div class="section-title">退款/售后</div>
+                </div>
+                <table class="order-table">
+                    <thead>
+                        <tr><th>订单号</th><th>车辆</th><th>金额</th><th>退款状态</th><th>操作</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>#ORD-20260405</td><td>Toyota Camry</td><td>¥900</td>
+                            <td><span class="status-badge status-refund">退款成功</span></td>
+                            <td><button class="btn">查看明细</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+    // 1. 菜单展开/折叠
+    const menus = [
+        {menu: orderMenu, sub: orderSubmenu},
+        {menu: favoriteMenu, sub: favoriteSubmenu},
+        {menu: walletMenu, sub: walletSubmenu},
+        {menu: settingMenu, sub: settingSubmenu}
+    ];
+    menus.forEach(({menu, sub}) => {
+        menu.addEventListener('click', () => {
+            menu.classList.toggle('expanded');
+            sub.classList.toggle('show');
+        });
+    });
+
+    // 2. 订单子菜单切换（核心！）
+    const orderItems = document.querySelectorAll('#orderSubmenu .submenu-item');
+    const pages = document.querySelectorAll('.order-page');
+
+    orderItems.forEach(item => {
+        item.addEventListener('click', (e) => {
+            e.stopPropagation();
+            // 子菜单高亮
+            orderItems.forEach(i => i.classList.remove('active'));
+            item.classList.add('active');
+            // 切换页面
+            const pageId = item.dataset.page;
+            pages.forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+        });
+    });
+
+    // 默认打开“进行中订单”
+    document.querySelector('[data-page="ongoing"]').classList.add('active');
+</script>
+</body>
+</html>

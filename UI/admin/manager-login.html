@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>尊享租车 - {{roleName}}登录</title>
+    <style>
+        /* 复用核心变量，保证视觉统一 */
+        :root {
+            --primary-blue: #003366;
+            --accent-gold: #D4AF37;
+            --text-dark: #1C1C1E;
+            --text-gray: #666666;
+            --white: #FFFFFF;
+            --card-shadow: 0 20px 40px rgba(0, 51, 102, 0.12);
+            --input-border: #E5E7EB;
+            --success-green: #10B981;
+            --error-red: #EF4444;
+        }
+
+        /* 全局重置 */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            background: #f0f2f5;
+        }
+
+        /* 布局容器 - 复用原有结构 */
+        .login-wrapper {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            background: var(--white);
+        }
+
+        /* 左侧：视觉区 - 复用并微调文案 */
+        .login-visual {
+            flex: 1.1;
+            background: url('car.png') no-repeat center center;
+            background-size: cover;
+            position: relative;
+            display: flex;
+            align-items: center;
+            padding: 60px;
+        }
+        .visual-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(0, 51, 102, 0.95) 0%, rgba(0, 51, 102, 0.7) 100%);
+            z-index: 1;
+        }
+        .visual-content {
+            position: relative;
+            z-index: 10;
+            color: var(--white);
+            max-width: 500px;
+        }
+        .brand-title {
+            font-size: 48px;
+            font-weight: 800;
+            margin-bottom: 20px;
+            line-height: 1.2;
+            letter-spacing: -1px;
+        }
+        .brand-title span {
+            color: var(--accent-gold);
+        }
+        .brand-desc {
+            font-size: 18px;
+            opacity: 0.9;
+            line-height: 1.8;
+            font-weight: 400;
+        }
+
+        /* 右侧：登录表单区 - 核心修改区域 */
+        .login-form {
+            flex: 1;
+            padding: 80px 60px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background-image: radial-gradient(#e0e0e0 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        /* 登录头部 - 区分角色 */
+        .login-header {
+            margin-bottom: 40px;
+        }
+        .login-header h2 {
+            font-size: 36px;
+            color: var(--text-dark);
+            font-weight: 700;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+        }
+        /* 角色标签：区分管理员/员工 */
+        .role-tag {
+            display: inline-block;
+            font-size: 14px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            margin-left: 12px;
+            font-weight: 500;
+        }
+        .role-tag.admin {
+            background: rgba(0, 51, 102, 0.1);
+            color: var(--primary-blue);
+        }
+        .role-tag.staff {
+            background: rgba(212, 175, 55, 0.15);
+            color: #B8962E;
+        }
+        .login-header p {
+            font-size: 18px;
+            color: var(--text-gray);
+        }
+
+        /* 表单样式 */
+        .login-form-container {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+        .form-group {
+            position: relative;
+        }
+        /* 输入框样式 */
+        .form-input {
+            width: 100%;
+            padding: 20px 24px;
+            border: 2px solid var(--input-border);
+            border-radius: 16px;
+            font-size: 16px;
+            color: var(--text-dark);
+            background: var(--white);
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary-blue);
+            box-shadow: 0 0 0 4px rgba(0, 51, 102, 0.08);
+        }
+        .form-input::placeholder {
+            color: #9CA3AF;
+        }
+        /* 输入框图标 */
+        .input-icon {
+            position: absolute;
+            right: 24px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #9CA3AF;
+            font-size: 20px;
+        }
+
+        /* 记住密码 & 忘记密码 */
+        .form-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 8px;
+        }
+        .remember-me {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            color: var(--text-gray);
+            cursor: pointer;
+        }
+        .checkbox {
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+            border: 2px solid var(--input-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+        .checkbox.checked {
+            background: var(--primary-blue);
+            border-color: var(--primary-blue);
+            color: var(--white);
+        }
+        .forgot-password {
+            font-size: 14px;
+            color: var(--primary-blue);
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+        .forgot-password:hover {
+            color: var(--accent-gold);
+        }
+
+        /* 登录按钮 */
+        .login-btn {
+            width: 100%;
+            padding: 20px;
+            border: none;
+            border-radius: 16px;
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--white);
+            background: var(--primary-blue);
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .login-btn:hover {
+            background: #002855;
+            transform: translateY(-4px);
+            box-shadow: var(--card-shadow);
+        }
+        .login-btn:active {
+            transform: translateY(0);
+        }
+        /* 加载状态 */
+        .login-btn.loading {
+            opacity: 0.8;
+            cursor: not-allowed;
+        }
+        .login-btn.loading:hover {
+            transform: none;
+            box-shadow: none;
+        }
+        .loading-spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--white);
+            border-top: 2px solid transparent;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            display: none;
+        }
+        .login-btn.loading .loading-spinner {
+            display: block;
+        }
+
+        /* 错误提示 */
+        .error-message {
+            color: var(--error-red);
+            font-size: 14px;
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            display: none;
+        }
+
+        /* 底部链接 */
+        .login-footer {
+            margin-top: 40px;
+            text-align: center;
+            font-size: 14px;
+            color: var(--text-gray);
+        }
+        .back-to-selection {
+            color: var(--primary-blue);
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.2s ease;
+        }
+        .back-to-selection:hover {
+            color: var(--accent-gold);
+        }
+
+        /* 响应式适配 */
+        @media (max-width: 900px) {
+            .login-wrapper { flex-direction: column; overflow-y: auto; }
+            .login-visual { min-height: 300px; padding: 40px; }
+            .brand-title { font-size: 36px; }
+            .login-form { padding: 40px; }
+            .login-header h2 { font-size: 28px; }
+            .form-input { padding: 16px 20px; }
+            .login-btn { padding: 16px; font-size: 16px; }
+        }
+
+        /* 动画 */
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-wrapper">
+        <!-- 左侧：视觉区 -->
+        <div class="login-visual">
+            <div class="visual-overlay"></div>
+            <div class="visual-content">
+                <h1 class="brand-title">CAR RENTAL<br><span>管理系统</span></h1>
+                <p class="brand-desc">安全验证身份信息，<br>进入专属工作台开始高效工作。</p>
+            </div>
+        </div>
+
+        <!-- 右侧：登录表单 - 管理员版（集成安全功能） -->
+        <div class="login-form">
+            <div class="login-header">
+                <h2>管理员登录
+                    <span class="role-tag admin">管理员</span>
+                </h2>
+                <p>请输入您的账号信息完成验证</p>
+            </div>
+
+            <div class="login-form-container">
+                <!-- 账号输入框 -->
+                <div class="form-group">
+                    <input type="text" class="form-input" id="username" placeholder="请输入账号/手机号">
+                    <span class="input-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    </span>
+                </div>
+
+                <!-- 密码输入框 -->
+                <div class="form-group">
+                    <input type="password" class="form-input" id="password" placeholder="请输入密码">
+                    <span class="input-icon" id="togglePassword">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </span>
+                    <div class="error-message" id="passwordError">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                        密码错误，请重新输入
+                    </div>
+                </div>
+
+                <!-- 新增：图形验证码区域 -->
+                <div class="form-group" id="captchaGroup" style="display: flex; align-items: center; gap: 10px;">
+                    <input type="text" class="form-input" id="captchaInput" placeholder="请输入验证码" style="flex: 1; margin: 0;">
+                    <div id="captchaBox" style="min-width: 100px; height: 50px; background: #f5f5f5; border: 1px solid #ddd; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: bold; cursor: pointer;">
+                        <!-- 验证码由JS生成 -->
+                    </div>
+                </div>
+
+                <!-- 记住密码 & 忘记密码 -->
+                <div class="form-actions">
+                    <div class="remember-me" onclick="toggleRemember()">
+                        <div class="checkbox" id="rememberCheckbox"></div>
+                        <span>记住密码</span>
+                    </div>
+                    <a href="#" class="forgot-password">忘记密码？</a>
+                </div>
+
+                <!-- 登录按钮 -->
+                <button class="login-btn" id="loginBtn" onclick="handleLogin()">
+                    <span class="loading-spinner"></span>
+                    登录系统
+                </button>
+            </div>
+
+            <!-- 底部返回身份选择 -->
+            <div class="login-footer">
+                <span>还未选择身份？<a href="identity-select.html" class="back-to-selection">返回身份选择</a></span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== 新增安全功能核心变量 ==========
+        let errorCount = 0; // 错误登录次数计数
+        let lockEndTime = 0; // 账户锁定结束时间戳
+        let currentCaptcha = ''; // 当前验证码
+
+        // ========== 1. 图形验证码生成功能 ==========
+        function generateCaptcha() {
+            // 去除易混淆字符：0/O/1/l
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+            let captcha = '';
+            for (let i = 0; i < 4; i++) {
+                captcha += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            currentCaptcha = captcha;
+            const captchaBox = document.getElementById('captchaBox');
+            captchaBox.textContent = captcha;
+            // 增加干扰视觉效果
+            captchaBox.style.background = `linear-gradient(rgba(255,255,255,0.8), rgba(255,255,255,0.8)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='50'%3E%3Cpath d='M0 0 L100 50' stroke='%23${Math.floor(Math.random()*16777215).toString(16)}' opacity='0.3'/%3E%3C/svg%3E")`;
+        }
+
+        // 点击验证码刷新
+        document.getElementById('captchaBox').onclick = generateCaptcha;
+
+        // ========== 原有功能：切换密码可见性 ==========
+        const togglePassword = document.getElementById('togglePassword');
+        const passwordInput = document.getElementById('password');
+        togglePassword.onclick = function() {
+            const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+            passwordInput.setAttribute('type', type);
+            // 切换图标
+            this.innerHTML = type === 'password' 
+                ? '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>'
+                : '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.72 10.72a4 4 0 0 1 5.66 0M14.34 14.34a6 6 0 0 1-8.48 0M15.5 8.5l-.71.71M8.5 15.5l.71-.71M7.7 7.7l1.42 1.42M14.9 14.9l-1.42-1.42"/></svg>';
+        };
+
+        // ========== 原有功能：记住密码切换 ==========
+        function toggleRemember() {
+            const checkbox = document.getElementById('rememberCheckbox');
+            checkbox.classList.toggle('checked');
+            if (checkbox.classList.contains('checked')) {
+                checkbox.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+            } else {
+                checkbox.innerHTML = '';
+            }
+        }
+
+        // ========== 重构登录逻辑：集成所有安全功能 ==========
+      function handleLogin() {
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value.trim();
+    const captchaInput = document.getElementById('captchaInput').value.trim();
+    const loginBtn = document.getElementById('loginBtn');
+    const errorMsg = document.getElementById('passwordError');
+
+    // 清空错误提示
+    errorMsg.style.display = 'none';
+
+    // 安全功能1：防重复提交（加载中阻止点击）
+    if (loginBtn.classList.contains('loading')) {
+        return;
+    }
+
+    // 安全功能2：空值校验（含验证码）
+    if (!username || !password || !captchaInput) {
+        errorMsg.textContent = '请填写账号、密码和验证码';
+        errorMsg.style.display = 'flex';
+        generateCaptcha(); // 刷新验证码
+        return;
+    }
+
+    // 安全功能3：检查账户是否被锁定
+    const now = Date.now();
+    if (lockEndTime > now) {
+        const remainSeconds = Math.ceil((lockEndTime - now) / 1000);
+        errorMsg.textContent = `账户已锁定，请 ${remainSeconds} 秒后重试`;
+        errorMsg.style.display = 'flex';
+        return;
+    }
+
+    // 安全功能4：验证码校验
+    if (captchaInput.toLowerCase() !== currentCaptcha.toLowerCase()) {
+        errorMsg.textContent = '验证码错误，请重新输入';
+        errorMsg.style.display = 'flex';
+        generateCaptcha(); // 刷新验证码
+        return;
+    }
+
+    // 模拟加载状态
+    loginBtn.classList.add('loading');
+    loginBtn.innerHTML = '<span class="loading-spinner"></span> 登录中...';
+
+    // 模拟接口请求
+    setTimeout(() => {
+        // 模拟验证逻辑（实际项目替换为真实接口）
+        if (password === '123456') { // 测试密码
+            // 安全功能5：登录日志记录（存储到localStorage）
+            const logEntry = {
+                username: username,
+                role: username.toLowerCase().includes('admin') ? 'admin' : 'staff', // 动态记录角色
+                timestamp: new Date().toLocaleString(),
+                status: 'success',
+                ipOrDevice: 'Unknown (Client-Side Log)'
+            };
+            const logs = JSON.parse(localStorage.getItem('adminLoginLogs') || '[]');
+            logs.unshift(logEntry);
+            localStorage.setItem('adminLoginLogs', JSON.stringify(logs));
+
+            // === 核心跳转逻辑 (已修正文件名) ===
+            if (username.toLowerCase().includes('admin')) {
+                window.location.href = 'manager-workbench.html'; // 管理员
+            } else {
+                window.location.href = 'employee-workbench.html'; // 员工
+            }
+
+        } else {
+            // 安全功能6：错误次数限制 & 账户锁定
+            errorCount++;
+            const maxAttempts = 3; // 最大尝试次数
+            const lockDurationMs = 60 * 1000; // 锁定时长：1分钟
+
+            if (errorCount >= maxAttempts) {
+                lockEndTime = now + lockDurationMs;
+                errorMsg.textContent = `密码错误 ${maxAttempts} 次，账户已锁定 1 分钟`;
+            } else {
+                const remain = maxAttempts - errorCount;
+                errorMsg.textContent = `密码错误，还可尝试 ${remain} 次`;
+            }
+            
+            // 显示错误提示
+            errorMsg.style.display = 'flex';
+            // 恢复按钮状态
+            loginBtn.classList.remove('loading');
+            loginBtn.innerHTML = '<span class="loading-spinner"></span> 登录系统';
+            // 刷新验证码
+            generateCaptcha();
+        }
+    }, 1500);
+}
+
+        // ========== 初始化：生成第一个验证码 ==========
+        window.onload = function() {
+            generateCaptcha();
+        };
+
+        // ========== 增强：回车键登录（防暴力提交） ==========
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                const loginBtn = document.getElementById('loginBtn');
+                // 仅在按钮非加载状态时触发
+                if (!loginBtn.classList.contains('loading')) {
+                    handleLogin();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
